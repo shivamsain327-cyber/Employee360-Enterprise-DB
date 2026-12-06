@@ -1,0 +1,9 @@
+{
+  "appId": "com.employee360.enterprise",
+  "appName": "Employee360 Enterprise",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true
+  }
+}

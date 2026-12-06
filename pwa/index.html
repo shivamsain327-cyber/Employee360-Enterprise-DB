@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e40af">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Employee360 Enterprise</title>
+<script>
+// Only attach PWA manifest when hosted outside Google Apps Script iframe
+(function(){
+  var isGAS = location.hostname.indexOf('googleusercontent.com') !== -1 || location.hostname.indexOf('script.google.com') !== -1;
+  if (!isGAS && location.protocol !== 'file:') {
+    var l = document.createElement('link');
+    l.rel = 'manifest';
+    l.href = 'manifest.json';
+    document.head.appendChild(l);
+  }
+})();
+</script>
+<style>
+:root{
+  --bg:#f1f5f9;--surface:#ffffff;--surface2:#f8fafc;--text:#0f172a;--muted:#64748b;
+  --border:#e2e8f0;--primary:#2563eb;--primary-d:#1d4ed8;--primary-soft:#eff6ff;
+  --ok:#059669;--ok-soft:#ecfdf5;--warn:#d97706;--warn-soft:#fffbeb;
+  --bad:#dc2626;--bad-soft:#fef2f2;--purple:#7c3aed;--purple-soft:#f5f3ff;
+  --shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.04);
+  --shadow-lg:0 10px 25px rgba(15,23,42,.12);
+  --radius:14px;--nav-h:60px;--bnav-h:62px;
+}
+:root[data-theme="dark"]{
+  --bg:#0b1120;--surface:#111827;--surface2:#1e293b;--text:#f1f5f9;--muted:#94a3b8;
+  --border:#293548;--primary:#3b82f6;--primary-d:#60a5fa;--primary-soft:rgba(59,130,246,.15);
+  --ok:#10b981;--ok-soft:rgba(16,185,129,.15);--warn:#f59e0b;--warn-soft:rgba(245,158,11,.15);
+  --bad:#ef4444;--bad-soft:rgba(239,68,68,.15);--purple:#a78bfa;--purple-soft:rgba(167,139,250,.15);
+  --shadow:0 1px 3px rgba(0,0,0,.35);--shadow-lg:0 10px 25px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--primary)}
+
+/* Top Header */
+.topbar{
+  position:sticky;top:0;z-index:30;height:var(--nav-h);
+  padding:env(safe-area-inset-top,0) 16px 0;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.brand-logo{
+  width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#7c3aed);
+  color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0;
+}
+.top-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{
+  position:relative;border:1px solid var(--border);background:var(--surface2);
+  border-radius:10px;height:36px;min-width:36px;padding:0 10px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:500;
+}
+.icon-btn:hover{border-color:var(--primary)}
+.badge-dot{
+  position:absolute;top:-5px;right:-5px;background:var(--bad);color:#fff;
+  font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;
+  display:grid;place-items:center;padding:0 4px;
+}
+
+/* App Shell */
+.shell{display:flex;min-height:calc(100vh - var(--nav-h))}
+.sidebar{
+  width:236px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);
+  padding:14px 10px;display:flex;flex-direction:column;gap:4px;
+  position:sticky;top:var(--nav-h);height:calc(100vh - var(--nav-h));overflow-y:auto;
+}
+.nav-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-radius:10px;border:0;background:transparent;
+  cursor:pointer;text-align:left;font-weight:500;color:var(--muted);width:100%;
+}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--primary-soft);color:var(--primary);font-weight:600}
+.nav-pill{background:var(--bad);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px}
+
+.main{flex:1;padding:18px;max-width:1280px;width:100%;margin:0 auto;padding-bottom:calc(84px + env(safe-area-inset-bottom,0))}
+
+/* Mobile Bottom Nav */
+.bnav{
+  display:none;position:fixed;bottom:0;left:0;right:0;z-index:30;
+  background:var(--surface);border-top:1px solid var(--border);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom,0));
+  justify-content:space-around;gap:2px;
+}
+.bnav button{
+  flex:1;border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:500;
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border-radius:8px;cursor:pointer;position:relative;
+}
+.bnav button.active{color:var(--primary);font-weight:700}
+.bnav button span.ico{font-size:18px;line-height:1}
+
+@media (max-width:900px){
+  .sidebar{display:none}
+  .bnav{display:flex}
+  .main{padding:12px;padding-bottom:calc(84px + env(safe-area-inset-bottom,0))}
+  .hide-sm{display:none!important}
+}
+
+/* Cards, Grids & Typography */
+h1,h2,h3{margin:0 0 10px;line-height:1.25}
+h2{font-size:18px}
+h3{font-size:15px}
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;margin-bottom:14px;box-shadow:var(--shadow);
+}
+.grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.kpi .val{font-size:26px;font-weight:800;margin:4px 0 2px}
+.kpi .lbl{font-size:12px;color:var(--muted);font-weight:500}
+.kpi .sub{font-size:11px;color:var(--muted)}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+
+/* Form Elements & Buttons */
+label.fld{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:6px 0 4px}
+input,select,textarea{
+  width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:9px;
+  background:var(--surface2);outline:none;transition:border-color .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--primary)}
+textarea{min-height:76px;resize:vertical}
+.btn{
+  border:1px solid var(--border);background:var(--surface2);color:var(--text);
+  padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:600;font-size:13px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+}
+.btn:hover{border-color:var(--primary)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary-d)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.warn{background:var(--warn);border-color:var(--warn);color:#fff}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* Pills & Status Badges */
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid var(--border);background:var(--surface2);color:var(--muted)}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.pill.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.pill.info{background:var(--primary-soft);color:var(--primary);border-color:transparent}
+.pill.purple{background:var(--purple-soft);color:var(--purple);border-color:transparent}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.tab{
+  border:1px solid var(--border);background:var(--surface);color:var(--muted);
+  padding:7px 13px;border-radius:9px;cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap;
+}
+.tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+
+/* Tables & Lists */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:middle}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+
+.list-row{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  padding:12px 0;border-bottom:1px solid var(--border);
+}
+.list-row:last-child{border-bottom:0}
+
+/* Progress Bar */
+.bar{height:8px;background:var(--border);border-radius:99px;overflow:hidden;min-width:80px}
+.bar>i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s}
+
+/* Login */
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:16px}
+.login-card{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:var(--shadow-lg)}
+.demo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:11px;padding:4px 9px;border-radius:99px;border:1px solid var(--border);background:var(--surface2);cursor:pointer}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+
+/* Modals & Drawers */
+.modal-back{
+  position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:60;
+  display:none;align-items:center;justify-content:center;padding:14px;
+}
+.modal-back.open{display:flex}
+.modal{
+  width:100%;max-width:560px;max-height:90vh;overflow-y:auto;
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:18px;box-shadow:var(--shadow-lg);
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+
+/* AI Assistant Floating Drawer */
+.ai-fab{
+  position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom,0));z-index:45;
+  width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-size:22px;
+  box-shadow:var(--shadow-lg);display:grid;place-items:center;
+}
+@media (min-width:901px){.ai-fab{bottom:22px}}
+.ai-panel{
+  position:fixed;right:16px;bottom:calc(82px + env(safe-area-inset-bottom,0));z-index:55;
+  width:min(390px,calc(100vw - 32px));height:min(520px,75vh);
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  box-shadow:var(--shadow-lg);display:none;flex-direction:column;overflow:hidden;
+}
+.ai-panel.open{display:flex}
+.ai-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface2)}
+.msg{max-width:88%;padding:9px 12px;border-radius:12px;font-size:13px;white-space:pre-wrap}
+.msg.bot{align-self:flex-start;background:var(--surface);border:1px solid var(--border)}
+.msg.usr{align-self:flex-end;background:var(--primary);color:#fff}
+
+/* Toasts */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0));z-index:90;display:flex;flex-direction:column;gap:6px;width:min(92vw,420px);pointer-events:none}
+.toast{background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:var(--shadow-lg);pointer-events:auto}
+
+/* Checklist Box */
+.chk-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;margin-bottom:6px;background:var(--surface2);cursor:pointer}
+.chk-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--ok);margin:0;flex-shrink:0}
+.thumb{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer}
+
+/* Print / PDF Styling */
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;padding:16px;color:#000;background:#fff}
+  #printArea table{width:100%;border-collapse:collapse;margin-top:12px}
+  #printArea th,#printArea td{border:1px solid #ccc;padding:6px 8px;font-size:11px;text-align:left}
+  #printArea th{background:#f1f5f9}
+}
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+<div id="modalBack" class="modal-back" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div id="aiPanel" class="ai-panel"></div>
+<div id="toasts"></div>
+<div id="printArea"></div>
+
+<script>
+/* ============================================================================
+ * Employee360 Enterprise – Unified Frontend (GAS + Remote Sheet API + Demo Mode)
+ * ============================================================================ */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid = (p='id') => p + '_' + Math.random().toString(36).slice(2, 9);
+const ROLES = ['Super Admin','Admin','HR','Branch Manager','Supervisor','Employee'];
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const ATT_STATUS = ['Present','Absent','Half Day','Leave'];
+
+function todayStr() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function nowTimeStr() {
+  return new Date().toTimeString().slice(0,5);
+}
+function fmtTs(iso) {
+  if (!iso) return '-';
+  try { return new Date(iso).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'}); } catch(e){ return iso; }
+}
+
+/* ---------------- CONNECTION & STORAGE ENGINE ---------------- */
+
+const isGAS = !!(window.google && window.google.script && window.google.script.run);
+// Agar aap APK / Web host distribute kar rahe hain, toh apna Google Apps Script /exec URL yahan daal sakte hain:
+const DEFAULT_GAS_URL = '';
+const LS_URL = 'e360_gas_url';
+const LS_DEMO = 'e360_demo_db_v1';
+const LS_SESS = 'e360_session_v1';
+const LS_THEME = 'e360_theme';
+const LS_NOTIF_SEEN = 'e360_notif_seen';
+const LS_GEMINI_KEY = 'e360_gemini_key';
+
+function getGasUrl() { return localStorage.getItem(LS_URL) || DEFAULT_GAS_URL || ''; }
+function getMode() {
+  if (isGAS) return 'gas-native';
+  if (getGasUrl()) return 'gas-remote';
+  return 'demo';
+}
+
+function seedDemoData() {
+  const existing = localStorage.getItem(LS_DEMO);
+  if (existing) {
+    try { return JSON.parse(existing); } catch(e) {}
+  }
+  const today = todayStr();
+  const yestD = new Date(); yestD.setDate(yestD.getDate() - 1);
+  const yest = new Date(yestD.getTime() - yestD.getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+  const db = {
+    branches: [
+      { id: 'br_1', name: 'Head Office', city: 'Delhi', status: 'Active' },
+      { id: 'br_2', name: 'North Branch', city: 'Jaipur', status: 'Active' },
+      { id: 'br_3', name: 'Warehouse Hub', city: 'Gurugram', status: 'Active' }
+    ],
+    departments: [
+      { id: 'dp_1', name: 'HR & Admin' },
+      { id: 'dp_2', name: 'Transport' },
+      { id: 'dp_3', name: 'Warehouse' },
+      { id: 'dp_4', name: 'Sales' },
+      { id: 'dp_5', name: 'Accounts' },
+      { id: 'dp_6', name: 'Billing' },
+      { id: 'dp_7', name: 'CRM' }
+    ],
+    designations: [
+      { id: 'dg_1', name: 'Super Admin', dept: 'HR & Admin' },
+      { id: 'dg_2', name: 'HR Manager', dept: 'HR & Admin' },
+      { id: 'dg_3', name: 'Transport Manager', dept: 'Transport' },
+      { id: 'dg_4', name: 'Branch Manager', dept: 'Sales' },
+      { id: 'dg_5', name: 'Driver', dept: 'Transport' },
+      { id: 'dg_6', name: 'Helper', dept: 'Warehouse' },
+      { id: 'dg_7', name: 'Salesman', dept: 'Sales' },
+      { id: 'dg_8', name: 'Accountant', dept: 'Accounts' },
+      { id: 'dg_9', name: 'Billing', dept: 'Billing' },
+      { id: 'dg_10', name: 'CRM', dept: 'CRM' }
+    ],
+    emps: [
+      { id: 'u_sadmin', empCode: 'SA001', name: 'Vikram Singh', username: 'superadmin', pass: 'admin123', role: 'Super Admin', branch: 'Head Office', dept: 'HR & Admin', desig: 'Super Admin', managerId: '', status: 'Active', phone: '9800000001', joinedAt: today },
+      { id: 'u_admin',  empCode: 'ADM01', name: 'System Admin', username: 'admin', pass: 'admin123', role: 'Admin', branch: 'Head Office', dept: 'HR & Admin', desig: 'Super Admin', managerId: 'u_sadmin', status: 'Active', phone: '9800000002', joinedAt: today },
+      { id: 'u_hr',     empCode: 'HR001', name: 'Ananya Sharma', username: 'hr', pass: 'hr123', role: 'HR', branch: 'Head Office', dept: 'HR & Admin', desig: 'HR Manager', managerId: 'u_sadmin', status: 'Active', phone: '9800000003', joinedAt: today },
+      { id: 'u_tm',     empCode: 'MGR01', name: 'Rajesh Verma', username: 'tm1', pass: 'mgr123', role: 'Supervisor', branch: 'Head Office', dept: 'Transport', desig: 'Transport Manager', managerId: 'u_admin', status: 'Active', phone: '9800000004', joinedAt: today },
+      { id: 'u_bm',     empCode: 'MGR02', name: 'Karan Mehta', username: 'manager1', pass: 'mgr123', role: 'Branch Manager', branch: 'North Branch', dept: 'Sales', desig: 'Branch Manager', managerId: 'u_admin', status: 'Active', phone: '9800000005', joinedAt: today },
+      { id: 'u_emp1',   empCode: 'EMP001', name: 'Rahul', username: 'rahul', pass: '1234', role: 'Employee', branch: 'Head Office', dept: 'Transport', desig: 'Driver', managerId: 'u_tm', status: 'Active', phone: '9811111101', joinedAt: today },
+      { id: 'u_emp2',   empCode: 'EMP002', name: 'Mohan', username: 'mohan', pass: '1234', role: 'Employee', branch: 'Warehouse Hub', dept: 'Warehouse', desig: 'Helper', managerId: 'u_tm', status: 'Active', phone: '9811111102', joinedAt: today },
+      { id: 'u_emp3',   empCode: 'EMP003', name: 'Amit', username: 'amit', pass: '1234', role: 'Employee', branch: 'North Branch', dept: 'Sales', desig: 'Salesman', managerId: 'u_bm', status: 'Active', phone: '9811111103', joinedAt: today },
+      { id: 'u_emp4',   empCode: 'EMP004', name: 'Priya', username: 'priya', pass: '1234', role: 'Employee', branch: 'Head Office', dept: 'Accounts', desig: 'Accountant', managerId: 'u_admin', status: 'Active', phone: '9811111104', joinedAt: today },
+      { id: 'u_emp5',   empCode: 'EMP005', name: 'Suresh', username: 'suresh', pass: '1234', role: 'Employee', branch: 'North Branch', dept: 'Billing', desig: 'Billing', managerId: 'u_bm', status: 'Active', phone: '9811111105', joinedAt: today },
+      { id: 'u_emp6',   empCode: 'EMP006', name: 'Neha', username: 'neha', pass: '1234', role: 'Employee', branch: 'Head Office', dept: 'CRM', desig: 'CRM', managerId: 'u_admin', status: 'Active', phone: '9811111106', joinedAt: today }
+    ],
+    templates: [
+      { id: 'tpl_1', title: 'Daily Driver Checklist', desc: 'Morning pre-trip vehicle & safety inspection', checklist: 'Vehicle inspection completed\nFuel status checked\nDocuments checked\nTrip details updated\nVehicle cleaned', desig: 'Driver', branch: 'All', dept: 'Transport', freq: 'daily', dow: '1', dom: '1', startDate: yest, dueTime: '10:00', maxPoints: '10', evidenceReq: 'Yes', priority: 'High', active: 'Yes' },
+      { id: 'tpl_2', title: 'Fuel & Trip Log Submission', desc: 'Submit end-of-day odometer and fuel receipt', checklist: 'Odometer photo captured\nFuel receipt verified\nRoute log closed', desig: 'Driver', branch: 'All', dept: 'Transport', freq: 'daily', dow: '1', dom: '1', startDate: yest, dueTime: '18:30', maxPoints: '10', evidenceReq: 'Yes', priority: 'Medium', active: 'Yes' },
+      { id: 'tpl_3', title: 'Daily Helper Checklist', desc: 'Warehouse area & material readiness', checklist: 'Work area cleaned\nAssigned materials arranged\nSupervisor instructions followed\nWork completion updated', desig: 'Helper', branch: 'All', dept: 'Warehouse', freq: 'daily', dow: '1', dom: '1', startDate: yest, dueTime: '11:00', maxPoints: '10', evidenceReq: 'Yes', priority: 'High', active: 'Yes' },
+      { id: 'tpl_4', title: 'Weekly Stock Checking', desc: 'Physical inventory rack verification', checklist: 'Rack count matched\nDamaged goods tagged\nStock sheet updated', desig: 'Helper', branch: 'All', dept: 'Warehouse', freq: 'weekly', dow: String(new Date().getDay()), dom: '1', startDate: yest, dueTime: '16:00', maxPoints: '10', evidenceReq: 'Yes', priority: 'Medium', active: 'Yes' },
+      { id: 'tpl_5', title: 'Daily Salesman Checklist', desc: 'Client follow-ups & lead pipeline updates', checklist: 'Client follow-up completed\nNew leads updated\nSales report submitted\nPending commitments updated', desig: 'Salesman', branch: 'All', dept: 'Sales', freq: 'daily', dow: '1', dom: '1', startDate: yest, dueTime: '18:00', maxPoints: '10', evidenceReq: 'No', priority: 'High', active: 'Yes' },
+      { id: 'tpl_6', title: 'Daily Accounts Tally', desc: 'Cashbook, vouchers & bank reconciliation', checklist: 'Daily voucher & cash tally\nBank reconciliation checked\nPending invoices reviewed', desig: 'Accountant', branch: 'All', dept: 'Accounts', freq: 'daily', dow: '1', dom: '1', startDate: yest, dueTime: '17:30', maxPoints: '10', evidenceReq: 'No', priority: 'High', active: 'Yes' },
+      { id: 'tpl_7', title: 'Monthly Performance & GST Summary', desc: 'Monthly closing & GST reconciliation report', checklist: 'GSTR summary reconciled\nBranch expense sheet locked\nMonthly audit pack exported', desig: 'Accountant', branch: 'All', dept: 'Accounts', freq: 'monthly', dow: '1', dom: String(Math.min(28, new Date().getDate())), startDate: yest, dueTime: '18:00', maxPoints: '10', evidenceReq: 'No', priority: 'High', active: 'Yes' },
+      { id: 'tpl_8', title: 'Daily Billing Counter Close', desc: 'Verify all GST bills & payment receipts', checklist: 'GST bill sequence verified\nUPI/Cash tally matched\nPending credit bills flagged', desig: 'Billing', branch: 'All', dept: 'Billing', freq: 'daily', dow: '1', dom: '1', startDate: yest, dueTime: '19:00', maxPoints: '10', evidenceReq: 'No', priority: 'High', active: 'Yes' },
+      { id: 'tpl_9', title: 'Daily CRM Ticket Closure', desc: 'Resolve open customer tickets & feedback calls', checklist: 'Open support tickets cleared\nFeedback calls logged\nEscalations tagged to manager', desig: 'CRM', branch: 'All', dept: 'CRM', freq: 'daily', dow: '1', dom: '1', startDate: yest, dueTime: '17:00', maxPoints: '10', evidenceReq: 'No', priority: 'Medium', active: 'Yes' }
+    ],
+    tasksOnce: [
+      { id: 'once_1', title: 'Special Airport Pickup & VIP Delivery', desc: 'Deliver priority consignment to VIP client', checklist: 'Package verified\nClient signature taken', empId: 'u_emp1', desig: 'Driver', branch: 'Head Office', priority: 'High', startDate: today, dueDate: today, dueTime: '14:30', maxPoints: '10', evidenceReq: 'No', createdBy: 'Rajesh Verma', createdAt: new Date().toISOString() }
+    ],
+    submissions: [
+      { id: 'sub_1', date: yest, taskKey: 'tpl_1', taskType: 'daily', taskTitle: 'Daily Driver Checklist', empId: 'u_emp1', empName: 'Rahul', desig: 'Driver', branch: 'Head Office', checklistDone: '["Vehicle inspection completed","Fuel status checked","Documents checked","Trip details updated","Vehicle cleaned"]', remarks: 'All checks passed smoothly.', photo: '', status: 'Approved', points: '10', maxPoints: '10', submittedAt: new Date(Date.now()-86400000).toISOString(), reviewedBy: 'Rajesh Verma (Supervisor)', reviewedAt: new Date(Date.now()-82800000).toISOString(), reviewComment: 'Good job!' },
+      { id: 'sub_2', date: yest, taskKey: 'tpl_2', taskType: 'daily', taskTitle: 'Fuel & Trip Log Submission', empId: 'u_emp1', empName: 'Rahul', desig: 'Driver', branch: 'Head Office', checklistDone: '["Odometer photo captured","Fuel receipt verified","Route log closed"]', remarks: 'Diesel filled 40L.', photo: '', status: 'Approved', points: '10', maxPoints: '10', submittedAt: new Date(Date.now()-80000000).toISOString(), reviewedBy: 'Rajesh Verma (Supervisor)', reviewedAt: new Date(Date.now()-78000000).toISOString(), reviewComment: 'Verified' },
+      { id: 'sub_3', date: yest, taskKey: 'tpl_3', taskType: 'daily', taskTitle: 'Daily Helper Checklist', empId: 'u_emp2', empName: 'Mohan', desig: 'Helper', branch: 'Warehouse Hub', checklistDone: '["Work area cleaned","Assigned materials arranged","Supervisor instructions followed","Work completion updated"]', remarks: 'Bay 2 arranged.', photo: '', status: 'Approved', points: '10', maxPoints: '10', submittedAt: new Date(Date.now()-82000000).toISOString(), reviewedBy: 'Rajesh Verma (Supervisor)', reviewedAt: new Date(Date.now()-79000000).toISOString(), reviewComment: 'Clean work' },
+      { id: 'sub_4', date: today, taskKey: 'tpl_3', taskType: 'daily', taskTitle: 'Daily Helper Checklist', empId: 'u_emp2', empName: 'Mohan', desig: 'Helper', branch: 'Warehouse Hub', checklistDone: '["Work area cleaned","Assigned materials arranged","Supervisor instructions followed","Work completion updated"]', remarks: 'Morning warehouse cleaning complete, waiting for supervisor check.', photo: '', status: 'Pending Approval', points: '0', maxPoints: '10', submittedAt: new Date().toISOString(), reviewedBy: '', reviewedAt: '', reviewComment: '' },
+      { id: 'sub_5', date: yest, taskKey: 'tpl_5', taskType: 'daily', taskTitle: 'Daily Salesman Checklist', empId: 'u_emp3', empName: 'Amit', desig: 'Salesman', branch: 'North Branch', checklistDone: '["Client follow-up completed","New leads updated","Sales report submitted","Pending commitments updated"]', remarks: '12 client calls completed.', photo: '', status: 'Approved', points: '10', maxPoints: '10', submittedAt: new Date(Date.now()-81000000).toISOString(), reviewedBy: 'Karan Mehta (Branch Manager)', reviewedAt: new Date(Date.now()-77000000).toISOString(), reviewComment: 'Approved' }
+    ],
+    attendance: [
+      { id: 'att_1', date: today, empId: 'u_emp1', status: 'Present', checkIn: '09:05', remarks: 'On time', updatedBy: 'Rahul (Employee)', updatedAt: new Date().toISOString() },
+      { id: 'att_2', date: today, empId: 'u_emp2', status: 'Present', checkIn: '09:12', remarks: '', updatedBy: 'Mohan (Employee)', updatedAt: new Date().toISOString() },
+      { id: 'att_3', date: today, empId: 'u_emp3', status: 'Present', checkIn: '09:30', remarks: 'Field visit', updatedBy: 'Amit (Employee)', updatedAt: new Date().toISOString() },
+      { id: 'att_4', date: today, empId: 'u_emp5', status: 'Half Day', checkIn: '13:15', remarks: 'Medical appointment morning', updatedBy: 'Karan Mehta (Branch Manager)', updatedAt: new Date().toISOString() },
+      { id: 'att_5', date: today, empId: 'u_emp6', status: 'Leave', checkIn: '', remarks: 'Approved casual leave', updatedBy: 'Ananya Sharma (HR)', updatedAt: new Date().toISOString() }
+    ],
+    notices: [
+      { id: 'nt_1', title: 'Welcome to Employee360 Enterprise', body: 'Sabhi employees apni daily attendance mark karein aur tasks due time se pehle submit karein. Har approved task par 10 points milenge.', branch: 'All', priority: 'High', date: today, createdBy: 'System Admin' }
+    ],
+    holidays: [
+      { id: 'hl_1', date: '2026-12-25', title: 'Christmas Holiday', branch: 'All' }
+    ],
+    logs: [
+      { id: 'log_1', ts: new Date().toISOString(), actorId: 'u_admin', actorName: 'System Admin', actorRole: 'Admin', action: 'INIT_SEED', target: 'System', details: 'Employee360 Enterprise demo database ready' }
+    ],
+    settings: { companyName: 'Employee360 Enterprise', pointsPerTask: '10', allowSelfAttendance: 'Yes' }
+  };
+  localStorage.setItem(LS_DEMO, JSON.stringify(db));
+  return db;
+}
+
+function saveDemoDb(db) {
+  localStorage.setItem(LS_DEMO, JSON.stringify(db));
+}
+
+async function rpc(action, payload={}) {
+  const mode = getMode();
+  if (mode === 'gas-native') {
+    if (action === 'login') return await gasRun('login', payload.identifier, payload.password);
+    if (action === 'logout') return await gasRun('logout', state.token);
+    if (action === 'bootstrap') return { ok: true, data: await gasRun('bootstrapData', state.token) };
+    if (action === 'saveMaster') return { ok: true, data: await gasRun('saveMasterConfig', state.token, payload.section, payload.items) };
+    if (action === 'submitTask') return { ok: true, submission: await gasRun('submitTask', state.token, payload.payload) };
+    if (action === 'reviewSubmission') return { ok: true, submission: await gasRun('reviewSubmission', state.token, payload.submissionId, payload.decision, payload.comment) };
+    if (action === 'markAttendance') return { ok: true, record: await gasRun('markAttendance', state.token, payload.payload) };
+    if (action === 'exportBackup') return { ok: true, backup: await gasRun('exportBackup', state.token) };
+    if (action === 'restoreBackup') return { ok: true, restored: await gasRun('restoreBackup', state.token, payload.backup) };
+    throw new Error('Unknown action');
+  }
+
+  if (mode === 'gas-remote') {
+    const url = getGasUrl();
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action, token: state.token }, payload))
+    });
+    const json = await res.json();
+    if (!json.ok && json.error) throw new Error(json.error);
+    return json;
+  }
+
+  // Local Demo Mode
+  return demoRpc(action, payload);
+}
+
+function gasRun(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(err => reject(new Error(err.message || String(err))))[fn](...args);
+  });
+}
+
+function demoRpc(action, p) {
+  const db = seedDemoData();
+  const me = state.user;
+  const addLog = (act, tgt, det) => {
+    db.logs.unshift({ id: uid('log'), ts: new Date().toISOString(), actorId: me ? me.id : 'sys', actorName: me ? me.name : 'System', actorRole: me ? me.role : 'System', action: act, target: tgt, details: det });
+    if (db.logs.length > 300) db.logs.length = 300;
+  };
+
+  if (action === 'login') {
+    const q = String(p.identifier || '').trim().toLowerCase();
+    const emp = db.emps.find(e => (e.username.toLowerCase() === q || e.empCode.toLowerCase() === q || e.name.toLowerCase() === q) && e.pass === String(p.password || ''));
+    if (!emp) return { ok: false, error: 'Galat Employee ID / Username ya Password' };
+    if (emp.status !== 'Active') return { ok: false, error: 'Account inactive hai' };
+    const user = { id: emp.id, empCode: emp.empCode, name: emp.name, role: emp.role, branch: emp.branch, dept: emp.dept, desig: emp.desig };
+    db.logs.unshift({ id: uid('log'), ts: new Date().toISOString(), actorId: emp.id, actorName: emp.name, actorRole: emp.role, action: 'LOGIN', target: emp.empCode, details: 'Logged in (Demo Mode)' });
+    saveDemoDb(db);
+    return { ok: true, token: 'demo_' + emp.id, user };
+  }
+  if (action === 'logout') return { ok: true };
+  if (action === 'bootstrap') {
+    const cur = db.emps.find(e => e.id === (me && me.id));
+    if (!cur) throw new Error('Session invalid');
+    return { ok: true, data: Object.assign({ me: cur }, db) };
+  }
+  if (action === 'saveMaster') {
+    const keyMap = { Employees:'emps', Branches:'branches', Departments:'departments', Designations:'designations', Templates:'templates', TasksOnce:'tasksOnce', Notices:'notices', Holidays:'holidays', Settings:'settings' };
+    const k = keyMap[p.section];
+    if (!k) throw new Error('Invalid section');
+    db[k] = p.items;
+    addLog('UPDATE_' + p.section.toUpperCase(), p.section, 'Updated configuration');
+    saveDemoDb(db);
+    return { ok: true, data: Object.assign({ me }, db) };
+  }
+  if (action === 'submitTask') {
+    const pl = p.payload;
+    const emp = db.emps.find(e => e.id === me.id);
+    const idx = db.submissions.findIndex(s => s.date === pl.date && s.taskKey === pl.taskKey && s.empId === me.id);
+    if (idx !== -1 && db.submissions[idx].status === 'Approved') throw new Error('Task already approved');
+    const rec = {
+      id: idx !== -1 ? db.submissions[idx].id : uid('sub'),
+      date: pl.date, taskKey: pl.taskKey, taskType: pl.taskType || 'daily', taskTitle: pl.taskTitle,
+      empId: emp.id, empName: emp.name, desig: emp.desig, branch: emp.branch,
+      checklistDone: pl.checklistDone || '[]', remarks: pl.remarks || '', photo: pl.photo || '',
+      status: 'Pending Approval', points: '0', maxPoints: String(pl.maxPoints || '10'),
+      submittedAt: new Date().toISOString(), reviewedBy: '', reviewedAt: '', reviewComment: ''
+    };
+    if (idx !== -1) db.submissions[idx] = rec; else db.submissions.push(rec);
+    addLog('TASK_SUBMIT', rec.taskTitle, 'Submitted for ' + rec.date);
+    saveDemoDb(db);
+    return { ok: true, submission: rec };
+  }
+  if (action === 'reviewSubmission') {
+    const idx = db.submissions.findIndex(s => s.id === p.submissionId);
+    if (idx === -1) throw new Error('Submission not found');
+    const sub = db.submissions[idx];
+    const approved = p.decision === 'Approved';
+    if (!approved && !String(p.comment || '').trim()) throw new Error('Correction comment required');
+    sub.status = approved ? 'Approved' : 'Correction Required';
+    sub.points = approved ? String(sub.maxPoints || '10') : '0';
+    sub.reviewedBy = me.name + ' (' + me.role + ')';
+    sub.reviewedAt = new Date().toISOString();
+    sub.reviewComment = p.comment || '';
+    addLog(approved ? 'TASK_APPROVED' : 'TASK_REJECTED', sub.empName + ' - ' + sub.taskTitle, approved ? ('+' + sub.points + ' pts') : sub.reviewComment);
+    saveDemoDb(db);
+    return { ok: true, submission: sub };
+  }
+  if (action === 'markAttendance') {
+    const pl = p.payload;
+    const tid = pl.empId || me.id;
+    const emp = db.emps.find(e => e.id === tid);
+    const idx = db.attendance.findIndex(a => a.date === pl.date && a.empId === tid);
+    const oldSt = idx !== -1 ? db.attendance[idx].status : 'Not Marked';
+    const rec = {
+      id: idx !== -1 ? db.attendance[idx].id : uid('att'),
+      date: pl.date, empId: tid, status: pl.status,
+      checkIn: (idx !== -1 && db.attendance[idx].checkIn) ? db.attendance[idx].checkIn : nowTimeStr(),
+      remarks: pl.remarks || '', updatedBy: me.name + ' (' + me.role + ')', updatedAt: new Date().toISOString()
+    };
+    if (idx !== -1) db.attendance[idx] = rec; else db.attendance.push(rec);
+    addLog('ATTENDANCE_CHANGE', (emp ? emp.name : tid), pl.date + ': ' + oldSt + ' -> ' + rec.status);
+    saveDemoDb(db);
+    return { ok: true, record: rec };
+  }
+  if (action === 'exportBackup') return { ok: true, backup: { exportedAt: new Date().toISOString(), app: 'Employee360 Enterprise', sheets: db } };
+  if (action === 'restoreBackup') {
+    if (p.backup && p.backup.sheets) { saveDemoDb(p.backup.sheets); return { ok: true }; }
+    throw new Error('Invalid backup');
+  }
+  throw new Error('Unsupported demo action');
+}
+
+/* ---------------- APPLICATION STATE ---------------- */
+
+const state = {
+  token: null,
+  user: null,
+  db: null,
+  tab: 'dash',
+  adminSub: 'emps',
+  schedSub: 'tpl',
+  range: 'daily',
+  branchFilter: 'All',
+  desigFilter: 'All',
+  approvalFilter: 'Pending Approval',
+  attDate: todayStr(),
+  attMonth: todayStr().slice(0,7),
+  repType: 'perf',
+  notifOpen: false,
+  aiOpen: false,
+  aiHistory: [
+    { role: 'bot', text: 'Namaste! Main Employee360 AI Assistant hoon. Aaj ki attendance, pending approvals, top performers, ya kisi designation ki checklist ke baare me pooch sakte hain.' }
+  ],
+  seenNotifs: {}
+};
+
+try { state.seenNotifs = JSON.parse(localStorage.getItem(LS_NOTIF_SEEN) || '{}'); } catch(e){}
+if (localStorage.getItem(LS_THEME) === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+
+/* ---------------- ROLE & TASK LOGIC ---------------- */
+
+function isAdminTier(r) { return r === 'Super Admin' || r === 'Admin' || r === 'HR'; }
+function isManagerTier(r) { return isAdminTier(r) || r === 'Branch Manager' || r === 'Supervisor'; }
+
+function isTemplateDue(t, dateStr) {
+  if (t.active === 'No') return false;
+  if (t.startDate && dateStr < t.startDate) return false;
+  const dt = new Date(dateStr + 'T00:00:00');
+  if (t.freq === 'daily') return true;
+  if (t.freq === 'weekly') return dt.getDay() === Number(t.dow);
+  if (t.freq === 'monthly') return dt.getDate() === Number(t.dom);
+  return false;
+}
+
+function tasksForEmpOnDate(emp, dateStr) {
+  if (!state.db || emp.status !== 'Active') return [];
+  const list = [];
+  (state.db.templates || []).forEach(t => {
+    if (t.desig === emp.desig && (t.branch === 'All' || !t.branch || t.branch === emp.branch) && isTemplateDue(t, dateStr)) {
+      list.push({
+        key: t.id,
+        type: t.freq,
+        title: t.title,
+        desc: t.desc || '',
+        checklist: (t.checklist || '').split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+        dueTime: t.dueTime || '18:00',
+        maxPoints: Number(t.maxPoints || 10),
+        evidenceReq: t.evidenceReq === 'Yes',
+        priority: t.priority || 'Medium',
+        date: dateStr
+      });
+    }
+  });
+  (state.db.tasksOnce || []).forEach(o => {
+    const targetDate = o.dueDate || o.startDate;
+    if (o.empId === emp.id && targetDate === dateStr) {
+      list.push({
+        key: o.id,
+        type: 'one-time',
+        title: o.title,
+        desc: o.desc || '',
+        checklist: (o.checklist || '').split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+        dueTime: o.dueTime || '18:00',
+        maxPoints: Number(o.maxPoints || 10),
+        evidenceReq: o.evidenceReq === 'Yes',
+        priority: o.priority || 'High',
+        date: dateStr
+      });
+    }
+  });
+  return list.sort((a,b) => a.dueTime.localeCompare(b.dueTime));
+}
+
+function getSub(empId, dateStr, taskKey) {
+  return (state.db.submissions || []).find(s => s.empId === empId && s.date === dateStr && s.taskKey === taskKey);
+}
+
+function getRangeBounds(range) {
+  const now = new Date();
+  now.setHours(0,0,0,0);
+  let from = new Date(now);
+  if (range === 'weekly') {
+    const day = (now.getDay() + 6) % 7; // Monday start
+    from.setDate(now.getDate() - day);
+  } else if (range === 'monthly') {
+    from = new Date(now.getFullYear(), now.getMonth(), 1);
+  }
+  return [from, now];
+}
+
+function calcEmployeePerf(emp, range) {
+  const [from, to] = getRangeBounds(range);
+  const today = todayStr();
+  let scheduled = 0, submitted = 0, approved = 0, rejected = 0, points = 0;
+
+  for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+    const ds = new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    if (ds > today) break;
+    const tasks = tasksForEmpOnDate(emp, ds);
+    tasks.forEach(t => {
+      scheduled++;
+      const s = getSub(emp.id, ds, t.key);
+      if (s) {
+        if (s.status === 'Approved') {
+          approved++;
+          points += Number(s.points || t.maxPoints || 10);
+        } else if (s.status === 'Pending Approval') {
+          submitted++;
+        } else if (s.status === 'Correction Required') {
+          rejected++;
+        }
+      }
+    });
+  }
+  const pct = scheduled ? Math.round((approved / scheduled) * 100) : 0;
+  return { scheduled, submitted, approved, rejected, pending: Math.max(0, scheduled - approved - submitted - rejected), points, pct };
+}
+
+function getLeaderboard(range, branch='All', desig='All') {
+  const emps = (state.db.emps || []).filter(e =>
+    e.status === 'Active' &&
+    e.role === 'Employee' &&
+    (branch === 'All' || e.branch === branch) &&
+    (desig === 'All' || e.desig === desig)
+  );
+  const rows = emps.map(e => ({ emp: e, ...calcEmployeePerf(e, range) }));
+  rows.sort((a,b) => b.points - a.points || b.pct - a.pct || a.emp.name.localeCompare(b.emp.name));
+  rows.forEach((r, i) => r.rank = i + 1);
+  return rows;
+}
+
+function teamEmployeesFor(user) {
+  const all = (state.db.emps || []).filter(e => e.status === 'Active');
+  if (isAdminTier(user.role)) return all;
+  if (user.role === 'Branch Manager') return all.filter(e => e.branch === user.branch || e.managerId === user.id);
+  if (user.role === 'Supervisor') return all.filter(e => e.managerId === user.id || e.id === user.id);
+  return all.filter(e => e.id === user.id);
+}
+
+/* ---------------- NOTIFICATIONS ---------------- */
+
+function toast(msg) {
+  const d = document.createElement('div');
+  d.className = 'toast';
+  d.textContent = msg;
+  $('#toasts').appendChild(d);
+  setTimeout(() => d.remove(), 4500);
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('Employee360 Enterprise', { body: msg });
+    }
+  } catch(e){}
+}
+
+function collectNotifications() {
+  if (!state.db || !state.user) return [];
+  const u = state.user;
+  const d = todayStr();
+  const nowT = nowTimeStr();
+  const items = [];
+
+  // Employee task reminders & review updates
+  const meEmp = (state.db.emps || []).find(e => e.id === u.id);
+  if (meEmp) {
+    tasksForEmpOnDate(meEmp, d).forEach(t => {
+      const s = getSub(meEmp.id, d, t.key);
+      if (!s && t.dueTime <= nowT) {
+        items.push({ id: 'due_' + d + '_' + t.key, type: 'warn', title: 'Task Reminder', body: `${t.title} (${t.dueTime}) abhi pending hai.`, ts: d + ' ' + t.dueTime });
+      }
+      if (s && s.status === 'Correction Required') {
+        items.push({ id: 'rej_' + s.id + '_' + s.reviewedAt, type: 'bad', title: 'Correction Required', body: `${t.title}: ${s.reviewComment}`, ts: fmtTs(s.reviewedAt) });
+      }
+      if (s && s.status === 'Approved') {
+        items.push({ id: 'ok_' + s.id + '_' + s.reviewedAt, type: 'ok', title: `Approved (+${s.points} pts)`, body: `${t.title} approve ho gaya!`, ts: fmtTs(s.reviewedAt) });
+      }
+    });
+    (state.db.tasksOnce || []).filter(o => o.empId === u.id && (o.dueDate === d || o.startDate === d)).forEach(o => {
+      items.push({ id: 'once_' + o.id, type: 'info', title: 'Assigned Task', body: `${o.title} (${o.dueTime})`, ts: o.dueDate });
+    });
+  }
+
+  // Manager pending approvals
+  if (isManagerTier(u.role)) {
+    const teamIds = new Set(teamEmployeesFor(u).map(e => e.id));
+    const pend = (state.db.submissions || []).filter(s => s.status === 'Pending Approval' && (isAdminTier(u.role) || teamIds.has(s.empId)));
+    if (pend.length) {
+      items.unshift({ id: 'mgr_pend_' + pend.length, type: 'info', title: `${pend.length} Pending Approval(s)`, body: 'Employees ke submitted tasks review ke liye wait kar rahe hain.', ts: 'Now' });
+    }
+  }
+
+  // Notices
+  (state.db.notices || []).slice(0, 5).forEach(n => {
+    if (n.branch === 'All' || n.branch === u.branch) {
+      items.push({ id: 'nt_' + n.id, type: 'purple', title: 'Notice: ' + n.title, body: n.body, ts: n.date });
+    }
+  });
+
+  return items;
+}
+
+function checkDueReminders() {
+  if (!state.db || !state.user) return;
+  const list = collectNotifications();
+  let changed = false;
+  list.forEach(n => {
+    if ((n.type === 'warn' || n.type === 'bad') && !state.seenNotifs[n.id]) {
+      state.seenNotifs[n.id] = 1;
+      changed = true;
+      toast(n.title + ': ' + n.body);
+    }
+  });
+  if (changed) localStorage.setItem(LS_NOTIF_SEEN, JSON.stringify(state.seenNotifs));
+}
+
+/* ---------------- AUTH FLOW ---------------- */
+
+async function boot() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_SESS) || 'null');
+    if (saved && saved.token && saved.user) {
+      state.token = saved.token;
+      state.user = saved.user;
+      await refreshData();
+      return;
+    }
+  } catch(e) {
+    localStorage.removeItem(LS_SESS);
+  }
+  render();
+}
+
+async function refreshData() {
+  const res = await rpc('bootstrap');
+  state.db = res.data;
+  state.user = res.data.me || state.user;
+  if (!isManagerTier(state.user.role) && ['approvals','sched','reports','admin'].includes(state.tab)) {
+    state.tab = 'dash';
+  }
+  if (!isAdminTier(state.user.role) && state.tab === 'admin') {
+    state.tab = 'dash';
+  }
+  checkDueReminders();
+  render();
+}
+
+async function doLogin(e) {
+  if (e) e.preventDefault();
+  const id = $('#loginId').value.trim();
+  const pw = $('#loginPw').value;
+  if (!id || !pw) return toast('Employee ID / Username aur Password daalein');
+  try {
+    const btn = $('#loginBtn'); btn.disabled = true; btn.textContent = 'Logging in...';
+    const res = await rpc('login', { identifier: id, password: pw });
+    if (!res.ok) {
+      btn.disabled = false; btn.textContent = 'Secure Login';
+      return toast(res.error || 'Login failed');
+    }
+    state.token = res.token;
+    state.user = res.user;
+    localStorage.setItem(LS_SESS, JSON.stringify({ token: res.token, user: res.user }));
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch(err){}
+    await refreshData();
+  } catch(err) {
+    toast(err.message || 'Login error');
+    render();
+  }
+}
+
+function quickDemoLogin(u, p) {
+  $('#loginId').value = u;
+  $('#loginPw').value = p;
+  doLogin();
+}
+
+async function doLogout() {
+  try { await rpc('logout'); } catch(e){}
+  state.token = null; state.user = null; state.db = null; state.tab = 'dash';
+  localStorage.removeItem(LS_SESS);
+  render();
+}
+
+/* ---------------- RENDER ROOT ---------------- */
+
+function render() {
+  if (!state.user || !state.db) return renderLogin();
+  const u = state.user;
+  const adminT = isAdminTier(u.role);
+  const mgrT = isManagerTier(u.role);
+
+  const teamIds = new Set(teamEmployeesFor(u).map(e => e.id));
+  const pendingApprovalsCount = mgrT ? (state.db.submissions || []).filter(s => s.status === 'Pending Approval' && (adminT || teamIds.has(s.empId))).length : 0;
+
+  const navItems = [
+    { id: 'dash', ico: '🏠', lbl: 'Dashboard' },
+    { id: 'tasks', ico: '✅', lbl: 'My Checklist' },
+    ...(mgrT ? [{ id: 'approvals', ico: '📋', lbl: 'Approvals', badge: pendingApprovalsCount }] : []),
+    { id: 'att', ico: '🕒', lbl: 'Attendance' },
+    ...(mgrT ? [{ id: 'sched', ico: '📅', lbl: 'Task Scheduler' }] : []),
+    { id: 'perf', ico: '🏆', lbl: 'Leaderboard' },
+    ...(mgrT ? [{ id: 'reports', ico: '📊', lbl: 'Reports' }] : []),
+    ...(adminT ? [{ id: 'admin', ico: '⚙️', lbl: 'Admin / HR' }] : [])
+  ];
+
+  const notifs = collectNotifications();
+  const unreadCount = notifs.filter(n => !state.seenNotifs[n.id]).length;
+  const modeLabel = getMode() === 'demo' ? 'Demo Mode' : 'Google Sheet Live';
+
+  let contentHtml = '';
+  if (state.tab === 'dash') contentHtml = renderDashboard();
+  else if (state.tab === 'tasks') contentHtml = renderMyTasks();
+  else if (state.tab === 'approvals') contentHtml = renderApprovals();
+  else if (state.tab === 'att') contentHtml = renderAttendance();
+  else if (state.tab === 'sched') contentHtml = renderScheduler();
+  else if (state.tab === 'perf') contentHtml = renderPerformance();
+  else if (state.tab === 'reports') contentHtml = renderReports();
+  else if (state.tab === 'admin') contentHtml = renderAdminPanel();
+
+  $('#root').innerHTML = `
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">E360</div>
+        <div>
+          <div>${esc(state.db.settings?.companyName || 'Employee360 Enterprise')}</div>
+          <div style="font-size:11px;color:var(--muted);font-weight:500">${esc(u.name)} · ${esc(u.role)} (${esc(u.branch)})</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn hide-sm" onclick="openConnectionModal()" title="Google Sheet Connection">${getMode()==='demo'?'🟡':'🟢'} ${modeLabel}</button>
+        <button class="icon-btn" onclick="refreshData().then(()=>toast('Synced'))" title="Sync Data">🔄</button>
+        <button class="icon-btn" onclick="openNotifications()" title="Notifications">🔔${unreadCount?`<span class="badge-dot">${unreadCount}</span>`:''}</button>
+        <button class="icon-btn" onclick="toggleTheme()" title="Theme">🌓</button>
+        <button class="icon-btn" onclick="doLogout()" title="Logout">🚪<span class="hide-sm">Logout</span></button>
+      </div>
+    </header>
+    <div class="shell">
+      <aside class="sidebar">
+        ${navItems.map(n => `
+          <button class="nav-item ${state.tab===n.id?'active':''}" onclick="setTab('${n.id}')">
+            <span>${n.ico} ${n.lbl}</span>
+            ${n.badge ? `<span class="nav-pill">${n.badge}</span>` : ''}
+          </button>
+        `).join('')}
+        <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)">
+          <div>ID: <b>${esc(u.empCode)}</b></div>
+          <div>Dept: ${esc(u.dept)} · ${esc(u.desig)}</div>
+        </div>
+      </aside>
+      <main class="main">${contentHtml}</main>
+    </div>
+    <nav class="bnav">
+      ${navItems.slice(0,5).map(n => `
+        <button class="${state.tab===n.id?'active':''}" onclick="setTab('${n.id}')">
+          <span class="ico">${n.ico}</span>
+          <span>${n.lbl.split(' ')[0]}</span>
+          ${n.badge ? `<span class="badge-dot" style="top:0;right:8px">${n.badge}</span>` : ''}
+        </button>
+      `).join('')}
+      ${navItems.length > 5 ? `<button onclick="openMobileMore()">
+        <span class="ico">⋯</span><span>More</span>
+      </button>` : ''}
+    </nav>
+    <button class="ai-fab" onclick="toggleAI()" title="Employee360 AI Assistant">✨</button>
+  `;
+  renderAIPanel();
+}
+
+function setTab(t) { state.tab = t; render(); }
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem(LS_THEME,'light'); }
+  else { document.documentElement.setAttribute('data-theme','dark'); localStorage.setItem(LS_THEME,'dark'); }
+}
+
+function renderLogin() {
+  const mode = getMode();
+  $('#root').innerHTML = `
+    <div class="login-wrap">
+      <div class="login-card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <div class="brand-logo" style="width:44px;height:44px;font-size:16px">E360</div>
+          <div>
+            <h2 style="margin:0">Employee360 Enterprise</h2>
+            <div style="font-size:12px;color:var(--muted)">Workforce Task, Approval, Attendance & Performance</div>
+          </div>
+        </div>
+        <form onsubmit="doLogin(event)">
+          <label class="fld">Employee ID / Username</label>
+          <input id="loginId" placeholder="e.g. EMP001, admin, manager1" autocomplete="username">
+          <label class="fld">Password</label>
+          <input id="loginPw" type="password" placeholder="Enter password" autocomplete="current-password">
+          <button id="loginBtn" type="submit" class="btn primary" style="width:100%;margin-top:14px;padding:11px">Secure Login</button>
+        </form>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="pill ${mode==='demo'?'warn':'ok'}">${mode==='demo'?'🟡 Demo Mode (Local)':'🟢 Google Sheet Connected'}</span>
+          ${!isGAS ? `<button class="btn sm" onclick="openConnectionModal()">🔗 Connect Google Sheet</button>` : ''}
+        </div>
+        ${mode==='demo' ? `
+          <div style="margin-top:12px">
+            <div style="font-size:11px;color:var(--muted);font-weight:600">Quick Demo Logins (1-Click Test):</div>
+            <div class="demo-chips">
+              <button type="button" class="chip" onclick="quickDemoLogin('admin','admin123')">Admin</button>
+              <button type="button" class="chip" onclick="quickDemoLogin('hr','hr123')">HR</button>
+              <button type="button" class="chip" onclick="quickDemoLogin('manager1','mgr123')">Branch Manager</button>
+              <button type="button" class="chip" onclick="quickDemoLogin('tm1','mgr123')">Transport Supervisor</button>
+              <button type="button" class="chip" onclick="quickDemoLogin('EMP001','1234')">Rahul (Driver)</button>
+              <button type="button" class="chip" onclick="quickDemoLogin('EMP002','1234')">Mohan (Helper)</button>
+              <button type="button" class="chip" onclick="quickDemoLogin('EMP003','1234')">Amit (Salesman)</button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- DASHBOARD ---------------- */
+
+function renderDashboard() {
+  const u = state.user;
+  const d = todayStr();
+  const meEmp = state.db.emps.find(e => e.id === u.id);
+  const myAtt = (state.db.attendance || []).find(a => a.empId === u.id && a.date === d);
+  const notices = (state.db.notices || []).filter(n => n.branch === 'All' || n.branch === u.branch).slice(0, 3);
+  const holidays = (state.db.holidays || []).filter(h => h.date >= d).sort((a,b)=>a.date.localeCompare(b.date)).slice(0, 3);
+
+  let html = '';
+
+  // Self Attendance Banner
+  html += `
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+      <div>
+        <div style="font-size:12px;color:var(--muted)">Today's Attendance (${d})</div>
+        <div style="font-size:16px;font-weight:700">
+          ${myAtt ? `Status: <span class="pill ${myAtt.status==='Present'?'ok':myAtt.status==='Half Day'?'warn':'bad'}">${esc(myAtt.status)}</span> <span style="font-size:12px;color:var(--muted)">Check-in: ${esc(myAtt.checkIn||'-')}</span>` : 'Aapne aaj ki attendance mark nahi ki hai'}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn ok sm" onclick="quickMarkAtt('${u.id}','Present')">✔ Mark Present</button>
+        <button class="btn warn sm" onclick="quickMarkAtt('${u.id}','Half Day')">⏳ Half Day</button>
+        <button class="btn sm" onclick="quickMarkAtt('${u.id}','Leave')">🏖 Leave</button>
+      </div>
+    </div>
+  `;
+
+  if (!isManagerTier(u.role) || u.role === 'Employee') {
+    const perfMonth = calcEmployeePerf(meEmp, 'monthly');
+    const lb = getLeaderboard('monthly');
+    const myRank = lb.find(r => r.emp.id === u.id)?.rank || '-';
+    const todayTasks = tasksForEmpOnDate(meEmp, d);
+    const todayDone = todayTasks.filter(t => getSub(u.id, d, t.key)?.status === 'Approved').length;
+    const todayPending = todayTasks.filter(t => !getSub(u.id, d, t.key) || getSub(u.id, d, t.key)?.status === 'Correction Required').length;
+
+    html += `
+      <div class="grid-kpi">
+        <div class="kpi"><div class="lbl">Completed (Approved)</div><div class="val" style="color:var(--ok)">${perfMonth.approved}</div><div class="sub">This Month</div></div>
+        <div class="kpi"><div class="lbl">Today Pending</div><div class="val" style="color:var(--warn)">${todayPending}</div><div class="sub">${todayDone}/${todayTasks.length} approved today</div></div>
+        <div class="kpi"><div class="lbl">Earned Points</div><div class="val" style="color:var(--primary)">${perfMonth.points}</div><div class="sub">10 pts per approved task</div></div>
+        <div class="kpi"><div class="lbl">Current Rank</div><div class="val" style="color:var(--purple)">#${myRank}</div><div class="sub">Score: ${perfMonth.pct}%</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3 style="margin:0">Today's Tasks (${esc(meEmp.desig)})</h3>
+            <button class="btn sm primary" onclick="setTab('tasks')">Open Checklist</button>
+          </div>
+          ${todayTasks.length ? todayTasks.map(t => renderTaskRowCompact(meEmp, d, t)).join('') : '<p class="mu">Aaj ke liye koi task scheduled nahi hai.</p>'}
+        </div>
+        <div class="card">
+          <h3>Notices & Upcoming Holidays</h3>
+          ${notices.map(n => `<div class="list-row"><div><b>${esc(n.title)}</b><div style="font-size:12px;color:var(--muted)">${esc(n.body)}</div></div><span class="pill info">${esc(n.date)}</span></div>`).join('')}
+          ${holidays.map(h => `<div class="list-row"><div>🎉 <b>${esc(h.title)}</b></div><span class="pill ok">${esc(h.date)}</span></div>`).join('')}
+        </div>
+      </div>
+    `;
+    return html;
+  }
+
+  // Manager / Admin / HR Dashboard
+  const team = teamEmployeesFor(u).filter(e => e.role === 'Employee' || e.role === 'Supervisor');
+  const allActive = teamEmployeesFor(u);
+  const attToday = (state.db.attendance || []).filter(a => a.date === d && allActive.some(e => e.id === a.empId));
+  const presentCnt = attToday.filter(a => a.status === 'Present').length;
+  const halfCnt = attToday.filter(a => a.status === 'Half Day').length;
+  const leaveCnt = attToday.filter(a => a.status === 'Leave' || a.status === 'Absent').length;
+  const pendApprovals = (state.db.submissions || []).filter(s => s.status === 'Pending Approval' && allActive.some(e => e.id === s.empId));
+
+  let totToday = 0, appToday = 0;
+  team.forEach(e => {
+    const ts = tasksForEmpOnDate(e, d);
+    totToday += ts.length;
+    ts.forEach(t => { if (getSub(e.id, d, t.key)?.status === 'Approved') appToday++; });
+  });
+  const pctToday = totToday ? Math.round((appToday / totToday) * 100) : 0;
+
+  html += `
+    <div class="grid-kpi">
+      <div class="kpi"><div class="lbl">Active Team Staff</div><div class="val">${allActive.length}</div><div class="sub">${state.db.branches.length} Branches</div></div>
+      <div class="kpi"><div class="lbl">Today Attendance</div><div class="val" style="color:var(--ok)">${presentCnt} <span style="font-size:14px;color:var(--muted)">/ ${allActive.length}</span></div><div class="sub">Half: ${halfCnt} · Leave/Abs: ${leaveCnt}</div></div>
+      <div class="kpi"><div class="lbl">Pending Approvals</div><div class="val" style="color:var(--warn)">${pendApprovals.length}</div><div class="sub"><a href="javascript:setTab('approvals')">Review Queue →</a></div></div>
+      <div class="kpi"><div class="lbl">Today Task Score</div><div class="val" style="color:var(--primary)">${pctToday}%</div><div class="sub">${appToday}/${totToday} tasks approved</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="margin:0">Team Today Progress</h3>
+          <button class="btn sm" onclick="setTab('perf')">Leaderboard</button>
+        </div>
+        ${team.slice(0,8).map(e => {
+          const ts = tasksForEmpOnDate(e, d);
+          const ap = ts.filter(t => getSub(e.id, d, t.key)?.status === 'Approved').length;
+          const p = ts.length ? Math.round(ap/ts.length*100) : 0;
+          return `<div class="list-row" style="align-items:center">
+            <div><b>${esc(e.name)}</b> <span class="pill">${esc(e.desig)}</span><div style="font-size:12px;color:var(--muted)">${ap}/${ts.length} approved · ${esc(e.branch)}</div></div>
+            <div style="width:120px;text-align:right"><div class="bar"><i style="width:${p}%"></i></div><small>${p}%</small></div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <h3 style="margin:0">Pending Approvals (${pendApprovals.length})</h3>
+          <button class="btn sm primary" onclick="setTab('approvals')">Review All</button>
+        </div>
+        ${pendApprovals.length ? pendApprovals.slice(0,5).map(s => `
+          <div class="list-row">
+            <div><b>${esc(s.empName)}</b> · ${esc(s.taskTitle)}<div style="font-size:12px;color:var(--muted)">${esc(s.date)} · ${esc(s.remarks||'No remarks')}</div></div>
+            <button class="btn sm ok" onclick="setTab('approvals')">Review</button>
+          </div>
+        `).join('') : '<p style="color:var(--muted)">Sabhi submitted tasks review ho chuke hain.</p>'}
+        <h3 style="margin-top:14px">Notices</h3>
+        ${notices.map(n => `<div class="list-row"><div><b>${esc(n.title)}</b><div style="font-size:12px;color:var(--muted)">${esc(n.body)}</div></div><span class="pill">${esc(n.date)}</span></div>`).join('')}
+      </div>
+    </div>
+  `;
+  return html;
+}
+
+function renderTaskRowCompact(emp, d, t) {
+  const s = getSub(emp.id, d, t.key);
+  const st = s ? s.status : 'Pending';
+  const cls = st==='Approved'?'ok':st==='Pending Approval'?'info':st==='Correction Required'?'bad':'warn';
+  return `
+    <div class="list-row" style="align-items:center">
+      <div>
+        <b>${esc(t.title)}</b>
+        <div style="font-size:12px;color:var(--muted)">⏰ ${esc(t.dueTime)} · ${esc(t.type)} · ${t.maxPoints} pts</div>
+      </div>
+      <span class="pill ${cls}">${esc(st)}</span>
+    </div>
+  `;
+}
+
+/* ---------------- MY CHECKLIST & TASK SUBMISSION ---------------- */
+
+function renderMyTasks() {
+  const u = state.user;
+  const emp = state.db.emps.find(e => e.id === u.id);
+  const d = todayStr();
+  const tasks = tasksForEmpOnDate(emp, d);
+
+  // Also check overdue one-time tasks from earlier dates not approved yet
+  const overdue = (state.db.tasksOnce || []).filter(o => {
+    const td = o.dueDate || o.startDate;
+    if (o.empId !== emp.id || !td || td >= d) return false;
+    const sub = getSub(emp.id, td, o.id);
+    return !sub || sub.status !== 'Approved';
+  }).map(o => ({
+    key: o.id, type: 'overdue', title: o.title, desc: o.desc || '',
+    checklist: (o.checklist || '').split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+    dueTime: o.dueTime || '18:00', maxPoints: Number(o.maxPoints || 10),
+    evidenceReq: o.evidenceReq === 'Yes', priority: 'High', date: o.dueDate || o.startDate
+  }));
+
+  const allList = [...overdue, ...tasks];
+
+  return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div>
+          <h2 style="margin:0">My Checklist – ${d}</h2>
+          <div style="font-size:12px;color:var(--muted)">Designation: <b>${esc(emp.desig)}</b> · Branch: <b>${esc(emp.branch)}</b> · Points sirf Manager Approval ke baad milenge (10 pts/task)</div>
+        </div>
+      </div>
+    </div>
+    ${allList.length ? allList.map(t => {
+      const s = getSub(emp.id, t.date, t.key);
+      const st = s ? s.status : 'Pending';
+      const cls = st==='Approved'?'ok':st==='Pending Approval'?'info':st==='Correction Required'?'bad':'warn';
+      const canSubmit = st === 'Pending' || st === 'Correction Required';
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                <h3 style="margin:0">${esc(t.title)}</h3>
+                <span class="pill ${cls}">${esc(st)}</span>
+                <span class="pill">${esc(t.type)}</span>
+                ${t.evidenceReq ? '<span class="pill purple">📷 Photo Req</span>' : ''}
+              </div>
+              ${t.desc ? `<div style="font-size:13px;color:var(--muted);margin-bottom:6px">${esc(t.desc)}</div>` : ''}
+              <div style="font-size:12px;color:var(--muted)">Date: ${esc(t.date)} · Due: ${esc(t.dueTime)} · Priority: <b>${esc(t.priority)}</b> · Max Points: <b>${t.maxPoints}</b></div>
+              ${t.checklist.length ? `<div style="margin-top:8px;font-size:12px;color:var(--muted)">Checklist (${t.checklist.length} items): ${t.checklist.map(c=>`• ${esc(c)}`).join(' ')}</div>` : ''}
+              ${s && s.reviewComment ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:${st==='Approved'?'var(--ok-soft)':'var(--bad-soft)'};font-size:12px"><b>Manager Note (${esc(s.reviewedBy)}):</b> ${esc(s.reviewComment)}</div>` : ''}
+            </div>
+            <div>
+              ${canSubmit ? `<button class="btn primary" onclick="openSubmitModal('${esc(t.date)}','${esc(t.key)}')">${st==='Correction Required'?'🔄 Re-Submit Task':'✔ Complete & Submit'}</button>` : ''}
+              ${st==='Pending Approval' ? `<span class="pill info">Waiting for Manager</span>` : ''}
+              ${st==='Approved' ? `<span class="pill ok">+${esc(s.points)} Points Awarded</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('') : '<div class="card"><p style="color:var(--muted)">Aaj ke liye koi task nahi hai.</p></div>'}
+  `;
+}
+
+let pendingPhotoData = '';
+
+function openSubmitModal(dateStr, taskKey) {
+  const emp = state.db.emps.find(e => e.id === state.user.id);
+  const t = tasksForEmpOnDate(emp, dateStr).find(x => x.key === taskKey) ||
+            (state.db.tasksOnce || []).filter(o => o.id === taskKey).map(o => ({
+              key: o.id, type: 'one-time', title: o.title, desc: o.desc||'',
+              checklist: (o.checklist||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean),
+              maxPoints: Number(o.maxPoints||10), evidenceReq: o.evidenceReq==='Yes', date: dateStr
+            }))[0];
+  if (!t) return toast('Task not found');
+  const prev = getSub(emp.id, dateStr, taskKey);
+  let prevChecked = [];
+  try { prevChecked = prev ? JSON.parse(prev.checklistDone || '[]') : []; } catch(e){}
+  pendingPhotoData = prev ? (prev.photo || '') : '';
+
+  openModal(`
+    <div class="modal-head">
+      <h3 style="margin:0">Submit Task: ${esc(t.title)}</h3>
+      <button class="btn sm" onclick="closeModal()">✕</button>
+    </div>
+    ${t.checklist.length ? `
+      <label class="fld">Checklist Items Complete Karein</label>
+      <div>
+        ${t.checklist.map((item, i) => `
+          <label class="chk-item">
+            <input type="checkbox" class="sub-chk" value="${esc(item)}" ${prevChecked.includes(item)?'checked':''}>
+            <span>${esc(item)}</span>
+          </label>
+        `).join('')}
+      </div>
+    ` : ''}
+    <label class="fld">Remarks / Work Summary</label>
+    <textarea id="subRemarks" placeholder="Kya kaam complete hua likhein...">${esc(prev?.remarks || '')}</textarea>
+    <label class="fld">Photo Evidence ${t.evidenceReq ? '(Required *)' : '(Optional)'}</label>
+    <input type="file" id="subPhotoInput" accept="image/*" capture="environment" onchange="handlePhotoCompress(this)">
+    <div id="subPhotoPreview" style="margin-top:8px">
+      ${pendingPhotoData ? `<img src="${pendingPhotoData}" class="thumb" onclick="previewImage(this.src)">` : ''}
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button id="subSaveBtn" class="btn ok" onclick="confirmSubmitTask('${esc(dateStr)}','${esc(t.key)}','${esc(t.type)}',${t.maxPoints},${t.evidenceReq})">Submit for Approval</button>
+    </div>
+  `);
+}
+
+function handlePhotoCompress(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 600;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      pendingPhotoData = canvas.toDataURL('image/jpeg', 0.6);
+      if (pendingPhotoData.length > 40000) {
+        pendingPhotoData = canvas.toDataURL('image/jpeg', 0.4);
+      }
+      $('#subPhotoPreview').innerHTML = `<img src="${pendingPhotoData}" class="thumb" onclick="previewImage(this.src)"> <small style="color:var(--ok)">Compressed (${Math.round(pendingPhotoData.length/1024)} KB)</small>`;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function confirmSubmitTask(dateStr, taskKey, taskType, maxPoints, evidenceReq) {
+  const chks = Array.from(document.querySelectorAll('.sub-chk'));
+  const unchecked = chks.filter(c => !c.checked);
+  if (chks.length && unchecked.length) {
+    return toast('Kripya sabhi checklist items tick karein');
+  }
+  if (evidenceReq && !pendingPhotoData) {
+    return toast('Is task ke liye Photo Evidence upload karna zaroori hai');
+  }
+  const emp = state.db.emps.find(e => e.id === state.user.id);
+  const t = tasksForEmpOnDate(emp, dateStr).find(x => x.key === taskKey) ||
+            (state.db.tasksOnce || []).find(o => o.id === taskKey);
+  const remarks = $('#subRemarks').value.trim();
+  const btn = $('#subSaveBtn'); btn.disabled = true; btn.textContent = 'Submitting...';
+  try {
+    await rpc('submitTask', {
+      payload: {
+        date: dateStr,
+        taskKey,
+        taskType,
+        taskTitle: t ? t.title : taskKey,
+        checklistDone: JSON.stringify(chks.map(c => c.value)),
+        remarks,
+        photo: pendingPhotoData,
+        maxPoints
+      }
+    });
+    closeModal();
+    toast('Task submitted! Manager approval ke baad points milenge.');
+    await refreshData();
+  } catch(err) {
+    btn.disabled = false; btn.textContent = 'Submit for Approval';
+    toast(err.message);
+  }
+}
+
+/* ---------------- MANAGER APPROVAL SYSTEM ---------------- */
+
+function renderApprovals() {
+  const u = state.user;
+  const teamIds = new Set(teamEmployeesFor(u).map(e => e.id));
+  const subs = (state.db.submissions || []).filter(s => isAdminTier(u.role) || teamIds.has(s.empId));
+  const filtered = subs.filter(s => state.approvalFilter === 'All' || s.status === state.approvalFilter).slice().reverse();
+
+  return `
+    <div class="card">
+      <h2>Manager Task Approval Queue</h2>
+      <div class="tabs" style="margin-bottom:0">
+        ${['Pending Approval','Approved','Correction Required','All'].map(f => `
+          <button class="tab ${state.approvalFilter===f?'active':''}" onclick="state.approvalFilter='${f}';render()">
+            ${f} (${f==='All'?subs.length:subs.filter(x=>x.status===f).length})
+          </button>
+        `).join('')}
+      </div>
+    </div>
+    ${filtered.length ? filtered.map(s => {
+      let chk = []; try { chk = JSON.parse(s.checklistDone || '[]'); } catch(e){}
+      const cls = s.status==='Approved'?'ok':s.status==='Pending Approval'?'info':'bad';
+      return `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:240px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <h3 style="margin:0">${esc(s.taskTitle)}</h3>
+                <span class="pill ${cls}">${esc(s.status)}</span>
+                <span class="pill">${esc(s.maxPoints||10)} pts</span>
+              </div>
+              <div style="font-size:13px;margin-top:4px">
+                <b>${esc(s.empName)}</b> (${esc(s.desig)} · ${esc(s.branch)}) · Task Date: <b>${esc(s.date)}</b>
+              </div>
+              <div style="font-size:12px;color:var(--muted)">Submitted: ${fmtTs(s.submittedAt)}</div>
+              ${chk.length ? `<div style="margin-top:6px;font-size:12px">✔ ${chk.map(c=>esc(c)).join(' · ')}</div>` : ''}
+              ${s.remarks ? `<div style="margin-top:6px;font-size:13px;background:var(--surface2);padding:8px;border-radius:8px"><b>Remarks:</b> ${esc(s.remarks)}</div>` : ''}
+              ${s.reviewComment ? `<div style="margin-top:6px;font-size:12px;color:var(--muted)"><b>Review (${esc(s.reviewedBy)}):</b> ${esc(s.reviewComment)}</div>` : ''}
+            </div>
+            ${s.photo ? `<img src="${s.photo}" class="thumb" onclick="previewImage(this.src)" title="Click to zoom">` : ''}
+            <div style="display:flex;flex-direction:column;gap:6px">
+              ${s.status === 'Pending Approval' ? `
+                <button class="btn ok sm" onclick="approveOrReject('${s.id}','Approved')">✔ Approve (+${esc(s.maxPoints||10)} pts)</button>
+                <button class="btn bad sm" onclick="openRejectModal('${s.id}')">✖ Reject (Correction)</button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('') : '<div class="card"><p style="color:var(--muted)">Is filter me koi submission nahi hai.</p></div>'}
+  `;
+}
+
+async function approveOrReject(subId, decision, comment='Approved by Manager') {
+  try {
+    await rpc('reviewSubmission', { submissionId: subId, decision, comment });
+    toast(decision === 'Approved' ? 'Task Approved! Points employee ko credit ho gaye.' : 'Task correction ke liye wapas bheja gaya.');
+    await refreshData();
+  } catch(err) { toast(err.message); }
+}
+
+function openRejectModal(subId) {
+  openModal(`
+    <div class="modal-head"><h3 style="margin:0">Reject / Correction Required</h3><button class="btn sm" onclick="closeModal()">✕</button></div>
+    <label class="fld">Correction Reason (Employee ko dikhega) *</label>
+    <textarea id="rejReason" placeholder="Kya kami hai, clear likhein..."></textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn bad" onclick="submitReject('${subId}')">Send for Correction</button>
+    </div>
+  `);
+}
+
+async function submitReject(subId) {
+  const c = $('#rejReason').value.trim();
+  if (!c) return toast('Correction reason likhna zaroori hai');
+  closeModal();
+  await approveOrReject(subId, 'Correction Required', c);
+}
+
+/* ---------------- ATTENDANCE MANAGEMENT ---------------- */
+
+function renderAttendance() {
+  const u = state.user;
+  const mgrT = isManagerTier(u.role);
+  const emps = teamEmployeesFor(u);
+  const att = state.db.attendance || [];
+  const d = state.attDate;
+
+  const dayAttMap = {};
+  att.filter(a => a.date === d).forEach(a => { dayAttMap[a.empId] = a; });
+
+  const monthAtt = att.filter(a => a.date && a.date.startsWith(state.attMonth));
+  const summaryRows = emps.map(e => {
+    const mine = monthAtt.filter(a => a.empId === e.id);
+    return {
+      emp: e,
+      P: mine.filter(x=>x.status==='Present').length,
+      H: mine.filter(x=>x.status==='Half Day').length,
+      L: mine.filter(x=>x.status==='Leave').length,
+      A: mine.filter(x=>x.status==='Absent').length
+    };
+  });
+
+  return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+          <h2 style="margin:0">Attendance Management</h2>
+          <div style="font-size:12px;color:var(--muted)">Har attendance update ka Activity Log record hota hai.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label style="font-size:12px;color:var(--muted)">Date:</label>
+          <input type="date" value="${d}" onchange="state.attDate=this.value;render()" style="width:auto">
+        </div>
+      </div>
+    </div>
+
+    <div class="card tbl-wrap">
+      <h3>Daily Roster (${d})</h3>
+      <table>
+        <thead><tr><th>Emp ID</th><th>Name</th><th>Designation</th><th>Branch</th><th>Status</th><th>Check-In</th><th>Updated By</th>${mgrT||d===todayStr()?'<th>Action</th>':''}</tr></thead>
+        <tbody>
+          ${emps.map(e => {
+            const rec = dayAttMap[e.id];
+            const st = rec ? rec.status : 'Not Marked';
+            const cls = st==='Present'?'ok':st==='Half Day'?'warn':st==='Not Marked'?'':'bad';
+            const canEdit = mgrT || (e.id === u.id && d === todayStr());
+            return `
+              <tr>
+                <td><b>${esc(e.empCode)}</b></td>
+                <td>${esc(e.name)}</td>
+                <td>${esc(e.desig)}</td>
+                <td>${esc(e.branch)}</td>
+                <td><span class="pill ${cls}">${esc(st)}</span></td>
+                <td>${esc(rec?.checkIn||'-')}</td>
+                <td style="font-size:11px;color:var(--muted)">${esc(rec?.updatedBy||'-')}</td>
+                ${canEdit ? `
+                  <td>
+                    <select style="width:auto;padding:5px 8px;font-size:12px" onchange="quickMarkAtt('${e.id}',this.value,'${d}')">
+                      <option value="">Set Status...</option>
+                      ${ATT_STATUS.map(s => `<option value="${s}" ${st===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                  </td>
+                ` : (mgrT||d===todayStr()?'<td>-</td>':'')}
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card tbl-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <h3 style="margin:0">Monthly Attendance Summary (${state.attMonth})</h3>
+        <input type="month" value="${state.attMonth}" onchange="state.attMonth=this.value;render()" style="width:auto">
+      </div>
+      <table>
+        <thead><tr><th>Emp ID</th><th>Employee</th><th>Branch</th><th>Present</th><th>Half Day</th><th>Leave</th><th>Absent</th></tr></thead>
+        <tbody>
+          ${summaryRows.map(r => `
+            <tr>
+              <td>${esc(r.emp.empCode)}</td>
+              <td><b>${esc(r.emp.name)}</b> <small style="color:var(--muted)">(${esc(r.emp.desig)})</small></td>
+              <td>${esc(r.emp.branch)}</td>
+              <td><span class="pill ok">${r.P}</span></td>
+              <td><span class="pill warn">${r.H}</span></td>
+              <td><span class="pill info">${r.L}</span></td>
+              <td><span class="pill bad">${r.A}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function quickMarkAtt(empId, status, dateStr=todayStr()) {
+  if (!status) return;
+  try {
+    await rpc('markAttendance', { payload: { empId, status, date: dateStr, remarks: '' } });
+    toast('Attendance updated: ' + status);
+    await refreshData();
+  } catch(err) { toast(err.message); }
+}
+
+/* ---------------- TASK SCHEDULER (TEMPLATES + ONE-TIME) ---------------- */
+
+function renderScheduler() {
+  const desigs = (state.db.designations || []).map(d => d.name);
+  const branches = ['All', ...(state.db.branches || []).map(b => b.name)];
+  const emps = (state.db.emps || []).filter(e => e.status === 'Active');
+  const d = todayStr();
+
+  return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">Task Creation & Auto Scheduling</h2>
+        <div class="tabs" style="margin:0">
+          <button class="tab ${state.schedSub==='tpl'?'active':''}" onclick="state.schedSub='tpl';render()">Designation Templates (Daily/Weekly/Monthly)</button>
+          <button class="tab ${state.schedSub==='once'?'active':''}" onclick="state.schedSub='once';render()">Particular Employee (One-Time)</button>
+        </div>
+      </div>
+    </div>
+
+    ${state.schedSub === 'tpl' ? `
+      <div class="card">
+        <h3>Create Designation-Wise Recurring Task Template</h3>
+        <div class="grid-form">
+          <div><label class="fld">Task Name *</label><input id="tTitle" placeholder="e.g. Daily Driver Checklist"></div>
+          <div><label class="fld">Designation *</label><select id="tDesig">${desigs.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
+          <div><label class="fld">Branch</label><select id="tBranch">${branches.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
+          <div><label class="fld">Frequency</label>
+            <select id="tFreq" onchange="$('#wBox').style.display=this.value==='weekly'?'':'none';$('#mBox').style.display=this.value==='monthly'?'':'none'">
+              <option value="daily">Daily (Roz auto show)</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          <div id="wBox" style="display:none"><label class="fld">Day of Week</label><select id="tDow">${DAYS.map((x,i)=>`<option value="${i}">${x}</option>`).join('')}</select></div>
+          <div id="mBox" style="display:none"><label class="fld">Day of Month (1-28)</label><input id="tDom" type="number" min="1" max="28" value="1"></div>
+          <div><label class="fld">Start Date</label><input id="tStart" type="date" value="${d}"></div>
+          <div><label class="fld">Due Time</label><input id="tTime" type="time" value="18:00"></div>
+          <div><label class="fld">Priority</label><select id="tPrio"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+          <div><label class="fld">Max Points</label><input id="tPts" type="number" value="${state.db.settings?.pointsPerTask||10}"></div>
+          <div><label class="fld">Photo Evidence Required?</label><select id="tEv"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+        </div>
+        <label class="fld">Description</label>
+        <input id="tDesc" placeholder="Short instructions for employee">
+        <label class="fld">Checklist Sub-Items (ek line me ek item)</label>
+        <textarea id="tChk" placeholder="Vehicle inspection completed&#10;Fuel status checked&#10;Documents checked"></textarea>
+        <button class="btn primary" style="margin-top:10px" onclick="addTemplate()">+ Schedule Template</button>
+      </div>
+      <div class="card">
+        <h3>Active & Scheduled Templates (${state.db.templates.length})</h3>
+        ${state.db.templates.map(t => `
+          <div class="list-row">
+            <div>
+              <b>${esc(t.title)}</b> <span class="pill info">${esc(t.desig)}</span> <span class="pill">${esc(t.freq)}</span> <span class="pill ${t.active==='Yes'?'ok':'bad'}">${t.active==='Yes'?'Active':'Paused'}</span>
+              <div style="font-size:12px;color:var(--muted)">Branch: ${esc(t.branch||'All')} · Due: ${esc(t.dueTime)} · Pts: ${esc(t.maxPoints)} · Evidence: ${esc(t.evidenceReq)}</div>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn sm" onclick="toggleTemplate('${t.id}')">${t.active==='Yes'?'Pause':'Activate'}</button>
+              <button class="btn sm bad" onclick="deleteTemplate('${t.id}')">Delete</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    ` : `
+      <div class="card">
+        <h3>Assign Task to Particular Employee (One-Time)</h3>
+        <div class="grid-form">
+          <div><label class="fld">Task Name *</label><input id="oTitle" placeholder="e.g. Client Visit – Jaipur"></div>
+          <div><label class="fld">Select Employee *</label><select id="oEmp">${emps.filter(e=>e.role==='Employee'||e.role==='Supervisor').map(e=>`<option value="${e.id}">${esc(e.empCode)} - ${esc(e.name)} (${esc(e.desig)})</option>`).join('')}</select></div>
+          <div><label class="fld">Start Date</label><input id="oStart" type="date" value="${d}"></div>
+          <div><label class="fld">Due Date</label><input id="oDue" type="date" value="${d}"></div>
+          <div><label class="fld">Due Time</label><input id="oTime" type="time" value="17:00"></div>
+          <div><label class="fld">Priority</label><select id="oPrio"><option>High</option><option>Medium</option><option>Low</option></select></div>
+          <div><label class="fld">Max Points</label><input id="oPts" type="number" value="10"></div>
+          <div><label class="fld">Photo Evidence?</label><select id="oEv"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+        </div>
+        <label class="fld">Description & Checklist Items (optional, one per line)</label>
+        <textarea id="oChk" placeholder="Step 1&#10;Step 2"></textarea>
+        <button class="btn primary" style="margin-top:10px" onclick="addOnceTask()">+ Assign Task</button>
+      </div>
+      <div class="card">
+        <h3>Assigned One-Time Tasks (${state.db.tasksOnce.length})</h3>
+        ${state.db.tasksOnce.slice().reverse().map(o => {
+          const emp = state.db.emps.find(e => e.id === o.empId);
+          return `
+            <div class="list-row">
+              <div>
+                <b>${esc(o.title)}</b> <span class="pill purple">${esc(emp?emp.name:'?')} (${esc(o.desig)})</span>
+                <div style="font-size:12px;color:var(--muted)">Due: ${esc(o.dueDate)} ${esc(o.dueTime)} · Priority: ${esc(o.priority)} · Pts: ${esc(o.maxPoints)}</div>
+              </div>
+              <button class="btn sm bad" onclick="deleteOnceTask('${o.id}')">Delete</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `}
+  `;
+}
+
+async function addTemplate() {
+  const title = $('#tTitle').value.trim();
+  if (!title) return toast('Task Name likhein');
+  const desig = $('#tDesig').value;
+  const dObj = state.db.designations.find(x => x.name === desig);
+  const next = [...state.db.templates, {
+    id: uid('tpl'), title, desc: $('#tDesc').value.trim(), checklist: $('#tChk').value.trim(),
+    desig, branch: $('#tBranch').value, dept: dObj ? dObj.dept : '',
+    freq: $('#tFreq').value, dow: $('#tDow').value, dom: $('#tDom').value,
+    startDate: $('#tStart').value, dueTime: $('#tTime').value,
+    maxPoints: $('#tPts').value || '10', evidenceReq: $('#tEv').value,
+    priority: $('#tPrio').value, active: 'Yes'
+  }];
+  try {
+    await rpc('saveMaster', { section: 'Templates', items: next });
+    toast('Template scheduled! Active employees ko auto show hoga.');
+    await refreshData();
+  } catch(e){ toast(e.message); }
+}
+
+async function toggleTemplate(id) {
+  const next = state.db.templates.map(t => t.id === id ? Object.assign({}, t, { active: t.active==='Yes'?'No':'Yes' }) : t);
+  try { await rpc('saveMaster', { section: 'Templates', items: next }); await refreshData(); } catch(e){ toast(e.message); }
+}
+async function deleteTemplate(id) {
+  if (!confirm('Delete this template?')) return;
+  const next = state.db.templates.filter(t => t.id !== id);
+  try { await rpc('saveMaster', { section: 'Templates', items: next }); await refreshData(); } catch(e){ toast(e.message); }
+}
+
+async function addOnceTask() {
+  const title = $('#oTitle').value.trim();
+  const empId = $('#oEmp').value;
+  if (!title || !empId) return toast('Task aur Employee select karein');
+  const emp = state.db.emps.find(e => e.id === empId);
+  const next = [...state.db.tasksOnce, {
+    id: uid('once'), title, desc: '', checklist: $('#oChk').value.trim(),
+    empId, desig: emp ? emp.desig : '', branch: emp ? emp.branch : '',
+    priority: $('#oPrio').value, startDate: $('#oStart').value, dueDate: $('#oDue').value,
+    dueTime: $('#oTime').value, maxPoints: $('#oPts').value || '10',
+    evidenceReq: $('#oEv').value, createdBy: state.user.name, createdAt: new Date().toISOString()
+  }];
+  try {
+    await rpc('saveMaster', { section: 'TasksOnce', items: next });
+    toast('Task assigned to ' + (emp?emp.name:'employee'));
+    await refreshData();
+  } catch(e){ toast(e.message); }
+}
+async function deleteOnceTask(id) {
+  const next = state.db.tasksOnce.filter(o => o.id !== id);
+  try { await rpc('saveMaster', { section: 'TasksOnce', items: next }); await refreshData(); } catch(e){ toast(e.message); }
+}
+
+/* ---------------- PERFORMANCE & LEADERBOARD ---------------- */
+
+function renderPerformance() {
+  const branches = ['All', ...(state.db.branches || []).map(b => b.name)];
+  const desigs = ['All', ...(state.db.designations || []).map(d => d.name)];
+  const lb = getLeaderboard(state.range, state.branchFilter, state.desigFilter);
+
+  return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+          <h2 style="margin:0">Performance & Employee Leaderboard</h2>
+          <div style="font-size:12px;color:var(--muted)">10 Points Per Approved Task · Real-time Score %</div>
+        </div>
+        <div class="tabs" style="margin:0">
+          ${[['daily','Today (Daily)'],['weekly','This Week'],['monthly','This Month']].map(([k,l])=>`
+            <button class="tab ${state.range===k?'active':''}" onclick="state.range='${k}';render()">${l}</button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="grid-form" style="margin-top:10px">
+        <div><label class="fld">Branch Filter</label><select onchange="state.branchFilter=this.value;render()">${branches.map(b=>`<option ${state.branchFilter===b?'selected':''}>${esc(b)}</option>`).join('')}</select></div>
+        <div><label class="fld">Designation Filter</label><select onchange="state.desigFilter=this.value;render()">${desigs.map(d=>`<option ${state.desigFilter===d?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
+      </div>
+    </div>
+
+    ${lb.length ? `
+      <div class="grid-kpi">
+        ${lb.slice(0,3).map((r,idx) => `
+          <div class="kpi" style="border-top:4px solid ${idx===0?'#eab308':idx===1?'#94a3b8':'#b45309'}">
+            <div class="lbl">${idx===0?'🥇 #1 Top Performer':idx===1?'🥈 #2 Runner Up':'🥉 #3 Rank'}</div>
+            <div class="val" style="font-size:20px">${esc(r.emp.name)}</div>
+            <div class="sub">${esc(r.emp.desig)} · <b>${r.points} pts</b> (${r.approved} approved · ${r.pct}%)</div>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    <div class="card tbl-wrap">
+      <table>
+        <thead><tr><th>Rank</th><th>Employee</th><th>Branch / Dept</th><th>Designation</th><th>Approved</th><th>Scheduled</th><th>Points</th><th>Score %</th><th>Progress</th></tr></thead>
+        <tbody>
+          ${lb.map(r => `
+            <tr>
+              <td><b>#${r.rank}</b></td>
+              <td><b>${esc(r.emp.name)}</b> <small style="color:var(--muted)">(${esc(r.emp.empCode)})</small></td>
+              <td>${esc(r.emp.branch)} / ${esc(r.emp.dept)}</td>
+              <td><span class="pill">${esc(r.emp.desig)}</span></td>
+              <td><span class="pill ok">${r.approved}</span></td>
+              <td>${r.scheduled}</td>
+              <td><b style="color:var(--primary)">${r.points}</b></td>
+              <td><b>${r.pct}%</b></td>
+              <td style="width:130px"><div class="bar"><i style="width:${r.pct}%"></i></div></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ---------------- REPORTS (EXCEL & PDF) ---------------- */
+
+function renderReports() {
+  const branches = ['All', ...(state.db.branches || []).map(b => b.name)];
+  const repData = buildReportPayload();
+
+  return `
+    <div class="card">
+      <h2>Enterprise Reports (Excel & PDF)</h2>
+      <div class="grid-form">
+        <div>
+          <label class="fld">Report Type</label>
+          <select onchange="state.repType=this.value;render()">
+            <option value="perf" ${state.repType==='perf'?'selected':''}>Performance & Points Report</option>
+            <option value="att" ${state.repType==='att'?'selected':''}>Monthly Attendance Report</option>
+            <option value="audit" ${state.repType==='audit'?'selected':''}>Task Submissions & Approval Report</option>
+          </select>
+        </div>
+        ${state.repType === 'perf' ? `
+          <div><label class="fld">Period</label>
+            <select onchange="state.range=this.value;render()">
+              <option value="daily" ${state.range==='daily'?'selected':''}>Daily (Today)</option>
+              <option value="weekly" ${state.range==='weekly'?'selected':''}>Weekly</option>
+              <option value="monthly" ${state.range==='monthly'?'selected':''}>Monthly</option>
+            </select>
+          </div>
+        ` : state.repType === 'att' ? `
+          <div><label class="fld">Month</label><input type="month" value="${state.attMonth}" onchange="state.attMonth=this.value;render()"></div>
+        ` : ''}
+        <div><label class="fld">Branch</label><select onchange="state.branchFilter=this.value;render()">${branches.map(b=>`<option ${state.branchFilter===b?'selected':''}>${esc(b)}</option>`).join('')}</select></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+        <button class="btn ok" onclick="exportCurrentExcel()">📥 Download Excel (.xls)</button>
+        <button class="btn primary" onclick="exportCurrentCSV()">📄 Download CSV</button>
+        <button class="btn warn" onclick="exportCurrentPDF()">🖨️ Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div class="card tbl-wrap">
+      <h3>${esc(repData.title)}</h3>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">${esc(repData.subtitle)}</div>
+      <table>
+        <thead><tr>${repData.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${repData.rows.map(r => `<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function buildReportPayload() {
+  const b = state.branchFilter;
+  if (state.repType === 'perf') {
+    const lb = getLeaderboard(state.range, b, 'All');
+    return {
+      filename: `Employee360_Performance_${state.range}_${todayStr()}`,
+      title: `Performance & Points Report (${state.range.toUpperCase()})`,
+      subtitle: `Branch: ${b} · Generated: ${todayStr()}`,
+      headers: ['Rank','Emp ID','Name','Branch','Department','Designation','Approved Tasks','Scheduled Tasks','Points','Score %'],
+      rows: lb.map(r => [r.rank, r.emp.empCode, r.emp.name, r.emp.branch, r.emp.dept, r.emp.desig, r.approved, r.scheduled, r.points, r.pct + '%'])
+    };
+  }
+  if (state.repType === 'att') {
+    const emps = state.db.emps.filter(e => b==='All' || e.branch===b);
+    const att = (state.db.attendance || []).filter(a => a.date && a.date.startsWith(state.attMonth));
+    return {
+      filename: `Employee360_Attendance_${state.attMonth}`,
+      title: `Monthly Attendance Report (${state.attMonth})`,
+      subtitle: `Branch: ${b} · Generated: ${todayStr()}`,
+      headers: ['Emp ID','Name','Branch','Designation','Present','Half Day','Leave','Absent'],
+      rows: emps.map(e => {
+        const m = att.filter(a => a.empId === e.id);
+        return [e.empCode, e.name, e.branch, e.desig, m.filter(x=>x.status==='Present').length, m.filter(x=>x.status==='Half Day').length, m.filter(x=>x.status==='Leave').length, m.filter(x=>x.status==='Absent').length];
+      })
+    };
+  }
+  const subs = (state.db.submissions || []).filter(s => b==='All' || s.branch===b).slice().reverse();
+  return {
+    filename: `Employee360_Submissions_${todayStr()}`,
+    title: `Task Submissions & Approval Audit Report`,
+    subtitle: `Branch: ${b} · Generated: ${todayStr()}`,
+    headers: ['Date','Employee','Designation','Branch','Task','Status','Points','Reviewed By','Remarks'],
+    rows: subs.map(s => [s.date, s.empName, s.desig, s.branch, s.taskTitle, s.status, s.points, s.reviewedBy||'-', s.remarks||'-'])
+  };
+}
+
+function exportCurrentExcel() {
+  const rep = buildReportPayload();
+  const xmlEsc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const rowXml = (cells, isHdr) => '<Row>' + cells.map(c => `<Cell${isHdr?' ss:StyleID="sHdr"':''}><Data ss:Type="String">${xmlEsc(c)}</Data></Cell>`).join('') + '</Row>';
+  const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles><Style ss:ID="sHdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#2563EB" ss:Pattern="Solid"/></Style></Styles>
+<Worksheet ss:Name="Report"><Table>
+${rowXml(rep.headers, true)}
+${rep.rows.map(r => rowXml(r, false)).join('\n')}
+</Table></Worksheet></Workbook>`;
+  downloadBlob(rep.filename + '.xls', 'application/vnd.ms-excel', xml);
+  toast('Excel (.xls) downloaded!');
+}
+
+function exportCurrentCSV() {
+  const rep = buildReportPayload();
+  const csvEsc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  const lines = [rep.headers.map(csvEsc).join(','), ...rep.rows.map(r => r.map(csvEsc).join(','))];
+  downloadBlob(rep.filename + '.csv', 'text/csv;charset=utf-8;', '\uFEFF' + lines.join('\r\n'));
+  toast('CSV downloaded!');
+}
+
+function exportCurrentPDF() {
+  const rep = buildReportPayload();
+  $('#printArea').innerHTML = `
+    <h2>${esc(state.db.settings?.companyName || 'Employee360 Enterprise')}</h2>
+    <h3>${esc(rep.title)}</h3>
+    <p>${esc(rep.subtitle)}</p>
+    <table>
+      <thead><tr>${rep.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rep.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>
+  `;
+  window.print();
+}
+
+function downloadBlob(name, mime, content) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------------- ADMIN / HR PANEL ---------------- */
+
+function renderAdminPanel() {
+  const subs = [
+    ['emps','Employees'],
+    ['org','Branches / Depts / Designations'],
+    ['notices','Notices & Holidays'],
+    ['logs','Activity Logs'],
+    ['backup','Backup & Settings']
+  ];
+
+  let body = '';
+  if (state.adminSub === 'emps') body = renderAdminEmps();
+  else if (state.adminSub === 'org') body = renderAdminOrg();
+  else if (state.adminSub === 'notices') body = renderAdminNotices();
+  else if (state.adminSub === 'logs') body = renderAdminLogs();
+  else if (state.adminSub === 'backup') body = renderAdminBackup();
+
+  return `
+    <div class="card">
+      <h2>Admin / HR Control Center</h2>
+      <div class="tabs" style="margin-bottom:0">
+        ${subs.map(([k,l])=>`<button class="tab ${state.adminSub===k?'active':''}" onclick="state.adminSub='${k}';render()">${l}</button>`).join('')}
+      </div>
+    </div>
+    ${body}
+  `;
+}
+
+function renderAdminEmps() {
+  const branches = (state.db.branches || []).map(b => b.name);
+  const depts = (state.db.departments || []).map(d => d.name);
+  const desigs = (state.db.designations || []).map(d => d.name);
+  const mgrs = (state.db.emps || []).filter(e => isManagerTier(e.role));
+
+  return `
+    <div class="card">
+      <h3>Create New Employee Account</h3>
+      <div class="grid-form">
+        <div><label class="fld">Employee ID *</label><input id="eCode" placeholder="e.g. EMP007"></div>
+        <div><label class="fld">Full Name *</label><input id="eName" placeholder="e.g. Ramesh"></div>
+        <div><label class="fld">Username *</label><input id="eUser" placeholder="e.g. ramesh"></div>
+        <div><label class="fld">Password *</label><input id="ePass" value="1234"></div>
+        <div><label class="fld">Role</label><select id="eRole">${ROLES.map(r=>`<option ${r==='Employee'?'selected':''}>${r}</option>`).join('')}</select></div>
+        <div><label class="fld">Branch</label><select id="eBranch">${branches.map(b=>`<option>${esc(b)}</option>`).join('')}</select></div>
+        <div><label class="fld">Department</label><select id="eDept">${depts.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div>
+        <div><label class="fld">Designation</label><select id="eDesig">${desigs.map(d=>`<option>${esc(d)}</option>`).join('')}</select></div>
+        <div><label class="fld">Assigned Manager</label><select id="eMgr"><option value="">None</option>${mgrs.map(m=>`<option value="${m.id}">${esc(m.name)} (${esc(m.role)})</option>`).join('')}</select></div>
+        <div><label class="fld">Phone</label><input id="ePhone" placeholder="98xxxxxxxx"></div>
+      </div>
+      <button class="btn primary" style="margin-top:10px" onclick="addEmployee()">+ Create Employee</button>
+    </div>
+
+    <div class="card tbl-wrap">
+      <h3>All Employees (${state.db.emps.length})</h3>
+      <table>
+        <thead><tr><th>Emp ID</th><th>Name</th><th>Role</th><th>Branch</th><th>Dept / Designation</th><th>Manager</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          ${state.db.emps.map(e => {
+            const mgr = state.db.emps.find(m => m.id === e.managerId);
+            return `
+              <tr>
+                <td><b>${esc(e.empCode)}</b></td>
+                <td>${esc(e.name)}<div style="font-size:11px;color:var(--muted)">@${esc(e.username)}</div></td>
+                <td><span class="pill info">${esc(e.role)}</span></td>
+                <td>${esc(e.branch)}</td>
+                <td>${esc(e.dept)} / <b>${esc(e.desig)}</b></td>
+                <td>${esc(mgr ? mgr.name : '-')}</td>
+                <td><span class="pill ${e.status==='Active'?'ok':'bad'}">${esc(e.status)}</span></td>
+                <td style="white-space:nowrap">
+                  <button class="btn sm" onclick="toggleEmpStatus('${e.id}')">${e.status==='Active'?'Deactivate':'Activate'}</button>
+                  ${e.id !== state.user.id ? `<button class="btn sm bad" onclick="deleteEmployee('${e.id}')">Del</button>` : ''}
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function addEmployee() {
+  const empCode = $('#eCode').value.trim(), name = $('#eName').value.trim(), username = $('#eUser').value.trim();
+  if (!empCode || !name || !username) return toast('Employee ID, Name aur Username required hain');
+  if (state.db.emps.some(e => e.empCode.toLowerCase()===empCode.toLowerCase() || e.username.toLowerCase()===username.toLowerCase())) {
+    return toast('Employee ID ya Username pehle se maujood hai');
+  }
+  const next = [...state.db.emps, {
+    id: uid('u'), empCode, name, username, pass: $('#ePass').value || '1234',
+    role: $('#eRole').value, branch: $('#eBranch').value, dept: $('#eDept').value,
+    desig: $('#eDesig').value, managerId: $('#eMgr').value, status: 'Active',
+    phone: $('#ePhone').value.trim(), joinedAt: todayStr()
+  }];
+  try { await rpc('saveMaster', { section: 'Employees', items: next }); toast('Employee account created!'); await refreshData(); } catch(e){ toast(e.message); }
+}
+
+async function toggleEmpStatus(id) {
+  const next = state.db.emps.map(e => e.id===id ? Object.assign({}, e, { status: e.status==='Active'?'Inactive':'Active' }) : e);
+  try { await rpc('saveMaster', { section: 'Employees', items: next }); await refreshData(); } catch(e){ toast(e.message); }
+}
+async function deleteEmployee(id) {
+  if (!confirm('Delete employee account?')) return;
+  const next = state.db.emps.filter(e => e.id !== id);
+  try { await rpc('saveMaster', { section: 'Employees', items: next }); await refreshData(); } catch(e){ toast(e.message); }
+}
+
+function renderAdminOrg() {
+  return `
+    <div class="grid-2">
+      <div class="card">
+        <h3>Branches (${state.db.branches.length})</h3>
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <input id="newBrName" placeholder="Branch Name"><input id="newBrCity" placeholder="City" style="max-width:120px">
+          <button class="btn primary sm" onclick="addBranch()">Add</button>
+        </div>
+        ${state.db.branches.map(b => `<div class="list-row"><div><b>${esc(b.name)}</b> <small style="color:var(--muted)">(${esc(b.city)})</small></div><button class="btn sm bad" onclick="delOrg('Branches','branches','${b.id}')">Del</button></div>`).join('')}
+      </div>
+
+      <div class="card">
+        <h3>Departments (${state.db.departments.length})</h3>
+        <div style="display:flex;gap:6px;margin-bottom:10px">
+          <input id="newDeptName" placeholder="Department Name"><button class="btn primary sm" onclick="addDept()">Add</button>
+        </div>
+        ${state.db.departments.map(d => `<div class="list-row"><b>${esc(d.name)}</b><button class="btn sm bad" onclick="delOrg('Departments','departments','${d.id}')">Del</button></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Designations (${state.db.designations.length})</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <input id="newDesigName" placeholder="Designation (e.g. Security Guard)" style="max-width:260px">
+        <select id="newDesigDept" style="max-width:200px">${state.db.departments.map(d=>`<option>${esc(d.name)}</option>`).join('')}</select>
+        <button class="btn primary sm" onclick="addDesig()">+ Add Designation</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        ${state.db.designations.map(d => `<span class="pill">${esc(d.name)} (${esc(d.dept)}) <button style="border:0;background:none;color:var(--bad);cursor:pointer;font-weight:700" onclick="delOrg('Designations','designations','${d.id}')">×</button></span>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+async function addBranch() {
+  const name = $('#newBrName').value.trim(); if (!name) return;
+  const next = [...state.db.branches, { id: uid('br'), name, city: $('#newBrCity').value.trim(), status: 'Active' }];
+  await rpc('saveMaster', { section: 'Branches', items: next }); await refreshData();
+}
+async function addDept() {
+  const name = $('#newDeptName').value.trim(); if (!name) return;
+  const next = [...state.db.departments, { id: uid('dp'), name }];
+  await rpc('saveMaster', { section: 'Departments', items: next }); await refreshData();
+}
+async function addDesig() {
+  const name = $('#newDesigName').value.trim(); if (!name) return;
+  const next = [...state.db.designations, { id: uid('dg'), name, dept: $('#newDesigDept').value }];
+  await rpc('saveMaster', { section: 'Designations', items: next }); await refreshData();
+}
+async function delOrg(section, key, id) {
+  const next = state.db[key].filter(x => x.id !== id);
+  await rpc('saveMaster', { section, items: next }); await refreshData();
+}
+
+function renderAdminNotices() {
+  const branches = ['All', ...(state.db.branches || []).map(b => b.name)];
+  return `
+    <div class="grid-2">
+      <div class="card">
+        <h3>Post Notice / Announcement</h3>
+        <label class="fld">Title *</label><input id="ntTitle" placeholder="Notice Title">
+        <label class="fld">Message *</label><textarea id="ntBody" placeholder="Announcement details..."></textarea>
+        <div class="grid-form">
+          <div><label class="fld">Branch</label><select id="ntBranch">${branches.map(b=>`<option>${esc(b)}</option>`).join('')}</select></div>
+          <div><label class="fld">Priority</label><select id="ntPrio"><option>High</option><option>Normal</option></select></div>
+        </div>
+        <button class="btn primary" style="margin-top:10px" onclick="addNotice()">Publish Notice</button>
+        <div style="margin-top:12px">
+          ${state.db.notices.map(n => `<div class="list-row"><div><b>${esc(n.title)}</b><div style="font-size:12px;color:var(--muted)">${esc(n.body)}</div></div><button class="btn sm bad" onclick="delOrg('Notices','notices','${n.id}')">Del</button></div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Add Holiday</h3>
+        <label class="fld">Holiday Title *</label><input id="hlTitle" placeholder="e.g. Republic Day">
+        <div class="grid-form">
+          <div><label class="fld">Date *</label><input id="hlDate" type="date" value="${todayStr()}"></div>
+          <div><label class="fld">Branch</label><select id="hlBranch">${branches.map(b=>`<option>${esc(b)}</option>`).join('')}</select></div>
+        </div>
+        <button class="btn primary" style="margin-top:10px" onclick="addHoliday()">+ Add Holiday</button>
+        <div style="margin-top:12px">
+          ${state.db.holidays.map(h => `<div class="list-row"><div><b>${esc(h.title)}</b> · <span class="pill ok">${esc(h.date)}</span></div><button class="btn sm bad" onclick="delOrg('Holidays','holidays','${h.id}')">Del</button></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function addNotice() {
+  const title = $('#ntTitle').value.trim(), body = $('#ntBody').value.trim();
+  if (!title || !body) return toast('Title aur Message likhein');
+  const next = [{ id: uid('nt'), title, body, branch: $('#ntBranch').value, priority: $('#ntPrio').value, date: todayStr(), createdBy: state.user.name }, ...state.db.notices];
+  await rpc('saveMaster', { section: 'Notices', items: next }); toast('Notice published!'); await refreshData();
+}
+async function addHoliday() {
+  const title = $('#hlTitle').value.trim(), date = $('#hlDate').value;
+  if (!title || !date) return toast('Holiday title aur date chunein');
+  const next = [...state.db.holidays, { id: uid('hl'), title, date, branch: $('#hlBranch').value }];
+  await rpc('saveMaster', { section: 'Holidays', items: next }); toast('Holiday added!'); await refreshData();
+}
+
+function renderAdminLogs() {
+  return `
+    <div class="card tbl-wrap">
+      <h3>System Activity Logs (Latest ${(state.db.logs||[]).length})</h3>
+      <table>
+        <thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
+        <tbody>
+          ${(state.db.logs||[]).slice(0, 100).map(l => `
+            <tr>
+              <td style="font-size:11px;white-space:nowrap">${fmtTs(l.ts)}</td>
+              <td><b>${esc(l.actorName)}</b></td>
+              <td><span class="pill">${esc(l.actorRole)}</span></td>
+              <td><span class="pill info">${esc(l.action)}</span></td>
+              <td>${esc(l.target)}</td>
+              <td style="font-size:12px;color:var(--muted)">${esc(l.details)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderAdminBackup() {
+  const s = state.db.settings || {};
+  return `
+    <div class="grid-2">
+      <div class="card">
+        <h3>System Settings</h3>
+        <label class="fld">Company / Organization Name</label>
+        <input id="setComp" value="${esc(s.companyName || 'Employee360 Enterprise')}">
+        <label class="fld">Default Points Per Approved Task</label>
+        <input id="setPts" type="number" value="${esc(s.pointsPerTask || '10')}">
+        <label class="fld">Gemini AI API Key (Optional – Browser Local)</label>
+        <input id="setGemKey" type="password" value="${esc(localStorage.getItem(LS_GEMINI_KEY)||'')}" placeholder="Optional AIza... key for generative AI">
+        <button class="btn primary" style="margin-top:10px" onclick="saveSettings()">Save Settings</button>
+      </div>
+
+      <div class="card">
+        <h3>Database Backup & Restore</h3>
+        <p style="font-size:13px;color:var(--muted)">Google Sheet / Local database ka complete JSON backup download ya restore karein.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ok" onclick="downloadJsonBackup()">⬇ Download JSON Backup</button>
+          <label class="btn primary" style="cursor:pointer">⬆ Restore JSON Backup <input type="file" accept=".json" style="display:none" onchange="restoreJsonBackup(this)"></label>
+        </div>
+        ${getMode()==='demo' ? `
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+            <button class="btn bad sm" onclick="resetDemoData()">Reset Demo Data</button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+async function saveSettings() {
+  const next = {
+    companyName: $('#setComp').value.trim() || 'Employee360 Enterprise',
+    pointsPerTask: $('#setPts').value || '10',
+    allowSelfAttendance: 'Yes'
+  };
+  const gk = $('#setGemKey').value.trim();
+  if (gk) localStorage.setItem(LS_GEMINI_KEY, gk); else localStorage.removeItem(LS_GEMINI_KEY);
+  await rpc('saveMaster', { section: 'Settings', items: next });
+  toast('Settings saved!');
+  await refreshData();
+}
+
+async function downloadJsonBackup() {
+  try {
+    const res = await rpc('exportBackup');
+    downloadBlob(`Employee360_Backup_${todayStr()}.json`, 'application/json', JSON.stringify(res.backup, null, 2));
+    toast('Backup exported!');
+  } catch(e){ toast(e.message); }
+}
+
+function restoreJsonBackup(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = async ev => {
+    try {
+      const backup = JSON.parse(ev.target.result);
+      await rpc('restoreBackup', { backup });
+      toast('Backup restored successfully!');
+      await refreshData();
+    } catch(e){ toast('Restore failed: ' + e.message); }
+  };
+  r.readAsText(f);
+}
+
+function resetDemoData() {
+  if (!confirm('Reset local demo data to defaults?')) return;
+  localStorage.removeItem(LS_DEMO);
+  seedDemoData();
+  refreshData();
+  toast('Demo data reset');
+}
+
+/* ---------------- MODALS & NOTIFICATIONS ---------------- */
+
+function openModal(html) { $('#modalBox').innerHTML = html; $('#modalBack').classList.add('open'); }
+function closeModal() { $('#modalBack').classList.remove('open'); }
+
+function previewImage(src) {
+  openModal(`
+    <div class="modal-head"><h3 style="margin:0">Photo Evidence</h3><button class="btn sm" onclick="closeModal()">✕</button></div>
+    <img src="${src}" style="width:100%;border-radius:10px">
+  `);
+}
+
+function openNotifications() {
+  const list = collectNotifications();
+  list.forEach(n => state.seenNotifs[n.id] = 1);
+  localStorage.setItem(LS_NOTIF_SEEN, JSON.stringify(state.seenNotifs));
+  openModal(`
+    <div class="modal-head"><h3 style="margin:0">Notifications & Reminders</h3><button class="btn sm" onclick="closeModal();render()">✕</button></div>
+    ${list.length ? list.map(n => `
+      <div class="list-row">
+        <div>
+          <span class="pill ${n.type}">${esc(n.title)}</span>
+          <div style="font-size:13px;margin-top:4px">${esc(n.body)}</div>
+          <div style="font-size:11px;color:var(--muted)">${esc(n.ts)}</div>
+        </div>
+      </div>
+    `).join('') : '<p style="color:var(--muted)">Koi nayi notification nahi hai.</p>'}
+  `);
+}
+
+function openMobileMore() {
+  const u = state.user;
+  const items = [
+    ...(isManagerTier(u.role) ? [['perf','🏆 Leaderboard'],['reports','📊 Reports']] : []),
+    ...(isAdminTier(u.role) ? [['admin','⚙️ Admin / HR']] : []),
+    ['conn','🔗 Google Sheet Connection']
+  ];
+  openModal(`
+    <div class="modal-head"><h3 style="margin:0">More Options</h3><button class="btn sm" onclick="closeModal()">✕</button></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${items.map(([k,l])=>`<button class="btn" onclick="closeModal();${k==='conn'?'openConnectionModal()':`setTab('${k}')`}">${l}</button>`).join('')}
+    </div>
+  `);
+}
+
+function openConnectionModal() {
+  openModal(`
+    <div class="modal-head"><h3 style="margin:0">Google Sheet Web App Connection</h3><button class="btn sm" onclick="closeModal()">✕</button></div>
+    <p style="font-size:13px;color:var(--muted)">Apne Google Apps Script Web App ka <code>/exec</code> URL yahan paste karein taaki yeh Web App / Android APK aapki live Google Sheet se connect ho jaye. Khali chhodne par Local Demo Mode chalega.</p>
+    <label class="fld">Apps Script Web App URL (/exec)</label>
+    <input id="gasUrlInput" value="${esc(getGasUrl())}" placeholder="https://script.google.com/macros/s/.../exec">
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="btn" onclick="saveGasUrl('')">Use Demo Mode</button>
+      <button class="btn primary" onclick="saveGasUrl($('#gasUrlInput').value.trim())">Save & Connect</button>
+    </div>
+  `);
+}
+
+async function saveGasUrl(url) {
+  if (url) localStorage.setItem(LS_URL, url);
+  else localStorage.removeItem(LS_URL);
+  closeModal();
+  doLogout();
+  toast(url ? 'Google Sheet URL saved! Ab login karein.' : 'Switched to Local Demo Mode');
+}
+
+/* ---------------- EMPLOYEE360 AI ASSISTANT ---------------- */
+
+function toggleAI() {
+  state.aiOpen = !state.aiOpen;
+  renderAIPanel();
+}
+
+function renderAIPanel() {
+  const p = $('#aiPanel');
+  if (!state.aiOpen || !state.user) { p.classList.remove('open'); return; }
+  p.classList.add('open');
+  p.innerHTML = `
+    <div style="padding:12px 14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;display:flex;justify-content:space-between;align-items:center">
+      <div><b>✨ Employee360 AI</b><div style="font-size:11px;opacity:.85">Smart Workforce Insights</div></div>
+      <button class="btn sm" style="background:rgba(255,255,255,.2);border:0;color:#fff" onclick="toggleAI()">✕</button>
+    </div>
+    <div class="ai-msgs" id="aiMsgs">
+      ${state.aiHistory.map(m => `<div class="msg ${m.role==='usr'?'usr':'bot'}">${esc(m.text)}</div>`).join('')}
+    </div>
+    <div style="padding:6px 10px;display:flex;gap:4px;overflow-x:auto;border-top:1px solid var(--border)">
+      <button class="chip" onclick="askAI('Today summary')">Today Summary</button>
+      <button class="chip" onclick="askAI('Pending approvals')">Pending Approvals</button>
+      <button class="chip" onclick="askAI('Top performers')">Top Performers</button>
+      <button class="chip" onclick="askAI('Suggest checklist for Driver')">Driver Checklist</button>
+    </div>
+    <form onsubmit="event.preventDefault();askAI($('#aiIn').value)" style="display:flex;gap:6px;padding:10px;border-top:1px solid var(--border)">
+      <input id="aiIn" placeholder="Ask about tasks, attendance, score..." style="flex:1">
+      <button class="btn primary sm" type="submit">Send</button>
+    </form>
+  `;
+  const box = $('#aiMsgs'); if (box) box.scrollTop = box.scrollHeight;
+}
+
+async function askAI(q) {
+  const query = String(q || '').trim();
+  if (!query) return;
+  state.aiHistory.push({ role: 'usr', text: query });
+  renderAIPanel();
+
+  const reply = await generateAIReply(query);
+  state.aiHistory.push({ role: 'bot', text: reply });
+  renderAIPanel();
+}
+
+async function generateAIReply(query) {
+  const ql = query.toLowerCase();
+  const d = todayStr();
+  const db = state.db;
+  const u = state.user;
+
+  // Live structured summary
+  const attToday = (db.attendance || []).filter(a => a.date === d);
+  const pres = attToday.filter(a => a.status === 'Present').length;
+  const pend = (db.submissions || []).filter(s => s.status === 'Pending Approval');
+  const lb = getLeaderboard('monthly');
+
+  const geminiKey = localStorage.getItem(LS_GEMINI_KEY);
+  if (geminiKey) {
+    try {
+      const ctx = `User: ${u.name} (${u.role}, ${u.branch}). Date: ${d}. Active Employees: ${db.emps.length}. Present Today: ${pres}. Pending Approvals: ${pend.length}. Top 3 Leaderboard (Monthly): ${lb.slice(0,3).map(r=>`#${r.rank} ${r.emp.name} (${r.points} pts, ${r.pct}%)`).join(', ')}.`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: `You are Employee360 AI Assistant. Answer concisely in Hinglish/English using this live data:\n${ctx}\n\nQuestion: ${query}` }] }] })
+      });
+      const data = await res.json();
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (txt) return txt;
+    } catch(e){}
+  }
+
+  // Built-in intelligent workforce engine
+  if (ql.includes('pending') || ql.includes('approval')) {
+    if (!pend.length) return 'Abhi koi bhi task Pending Approval me nahi hai. Sab clear hai!';
+    return `Abhi ${pend.length} task(s) approval ke liye pending hain:\n` +
+      pend.slice(0,6).map(s => `• ${s.empName} (${s.desig}): ${s.taskTitle} [${s.date}]`).join('\n');
+  }
+  if (ql.includes('top') || ql.includes('leader') || ql.includes('rank') || ql.includes('point')) {
+    return `Monthly Leaderboard Top Performers:\n` +
+      lb.slice(0,5).map(r => `#${r.rank} ${r.emp.name} (${r.emp.desig}) — ${r.points} pts (${r.approved} approved, ${r.pct}%)`).join('\n');
+  }
+  if (ql.includes('attend') || ql.includes('present') || ql.includes('leave') || ql.includes('absent')) {
+    const abs = attToday.filter(a => a.status !== 'Present');
+    return `Aaj (${d}) ki Attendance Summary:\n• Present: ${pres}\n• Half Day/Leave/Absent: ${abs.length}\n• Total Active Staff: ${db.emps.filter(e=>e.status==='Active').length}`;
+  }
+  if (ql.includes('checklist') || ql.includes('driver') || ql.includes('helper') || ql.includes('sales') || ql.includes('account') || ql.includes('billing') || ql.includes('crm')) {
+    const map = {
+      driver: '1. Vehicle inspection completed\n2. Fuel status checked\n3. Documents checked\n4. Trip details updated\n5. Vehicle cleaned',
+      helper: '1. Work area cleaned\n2. Assigned materials arranged\n3. Supervisor instructions followed\n4. Work completion updated',
+      sales: '1. Client follow-up completed\n2. New leads updated\n3. Sales report submitted\n4. Pending commitments updated',
+      account: '1. Daily voucher & cash tally\n2. Bank reconciliation checked\n3. Pending invoices reviewed',
+      billing: '1. GST bill sequence verified\n2. UPI/Cash tally matched\n3. Pending credit bills flagged',
+      crm: '1. Open support tickets cleared\n2. Feedback calls logged\n3. Escalations tagged to manager'
+    };
+    const key = Object.keys(map).find(k => ql.includes(k)) || 'driver';
+    return `Recommended Daily Checklist (${key.toUpperCase()}):\n${map[key]}\n\nIse aap Task Scheduler tab me add kar sakte hain.`;
+  }
+
+  // Employee lookup by name
+  const empHit = db.emps.find(e => ql.includes(e.name.toLowerCase()) || ql.includes(e.empCode.toLowerCase()));
+  if (empHit) {
+    const p = calcEmployeePerf(empHit, 'monthly');
+    const a = attToday.find(x => x.empId === empHit.id);
+    return `${empHit.name} (${empHit.empCode} · ${empHit.desig}, ${empHit.branch}):\n• Today Attendance: ${a ? a.status : 'Not Marked'}\n• Monthly Approved Tasks: ${p.approved}/${p.scheduled} (${p.pct}%)\n• Earned Points: ${p.points}`;
+  }
+
+  return `Aaj (${d}) ka Overview:\n• Active Staff: ${db.emps.filter(e=>e.status==='Active').length}\n• Present Today: ${pres}\n• Pending Approvals: ${pend.length}\n• Top Scorer: ${lb[0] ? `${lb[0].emp.name} (${lb[0].points} pts)` : 'N/A'}\n\nPooch sakte hain: "Pending approvals", "Top performers", "Attendance status", ya kisi employee ka naam.`;
+}
+
+/* ---------------- BACKGROUND REMINDER & SW ---------------- */
+
+setInterval(() => {
+  if (state.user && state.db) checkDueReminders();
+}, 30000);
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && location.hostname.indexOf('googleusercontent.com') === -1 && location.hostname.indexOf('script.google.com') === -1) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+boot();
+</script>
+</body>
+</html>
